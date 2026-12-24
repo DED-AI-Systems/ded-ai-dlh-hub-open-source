@@ -6,7 +6,7 @@
 name: ded-ai-hub
 
 x-imagem-worker: &imagem-worker
-  image: ghcr.io/ded-ai-systems/ded-ai-hub-worker:${HUB_VERSAO:-latest}
+  image: ${HUB_IMAGENS:-dedaisystems}/ded-ai-hub-worker:${HUB_VERSAO:-latest}
   build: { context: ., target: worker }
 
 x-ambiente-worker: &ambiente-worker
@@ -106,7 +106,7 @@ services:
       - dados:/dados          # destino "Lakehouse" com pasta local: use /dados/...
 
   web:
-    image: ghcr.io/ded-ai-systems/ded-ai-hub-web:${HUB_VERSAO:-latest}
+    image: ${HUB_IMAGENS:-dedaisystems}/ded-ai-hub-web:${HUB_VERSAO:-latest}
     build: { context: ., target: web }
     restart: unless-stopped
     environment:

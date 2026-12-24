@@ -31,6 +31,16 @@ cd ded-ai-dlh-hub-open-source
 docker compose up -d
 ```
 
+O `docker compose up` baixa as imagens prontas do Docker Hub
+([dedaisystems/ded-ai-hub-web](https://hub.docker.com/r/dedaisystems/ded-ai-hub-web) e
+[dedaisystems/ded-ai-hub-worker](https://hub.docker.com/r/dedaisystems/ded-ai-hub-worker)); as mesmas estão em
+`ghcr.io/ded-ai-systems` (use `HUB_IMAGENS=ghcr.io/ded-ai-systems` no `.env`). Só as imagens:
+
+```bash
+docker pull dedaisystems/ded-ai-hub-web
+docker pull dedaisystems/ded-ai-hub-worker
+```
+
 O painel abre no endereço que você informou (porta 8080). Entre com o e-mail do admin e a senha que o
 `configurar.sh` mostrou, e troque a senha no primeiro acesso.
 
