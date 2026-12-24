@@ -3,7 +3,7 @@
 \set ON_ERROR_STOP 1
 begin;
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-000000000001', 'johann.albino.ti@gmail.com'),
+  ('00000000-0000-0000-0000-000000000001', 'equipe@dedai.com.br'),
   ('00000000-0000-0000-0000-00000000000a', 'admin@padaria.com'),
   ('00000000-0000-0000-0000-00000000000b', 'membro@padaria.com'),
   ('00000000-0000-0000-0000-00000000000c', 'admin@outra.com');

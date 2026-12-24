@@ -696,9 +696,12 @@ grant execute on function "HubDedAI".ver_pedido_credenciais(text) to anon;
 grant execute on function "HubDedAI".enviar_credenciais(text, jsonb) to anon;
 
 -- ------------------------------------------------------------------ super admin inicial
+-- Só no Supabase da nuvem DED AI (papel supabase_admin). Na instalação própria o primeiro admin
+-- é o HUB_ADMIN_EMAIL do .env (hub instalar): ninguém de fora vira super admin.
 do $$
 declare uid uuid;
 begin
+  if not exists (select 1 from pg_roles where rolname = 'supabase_admin') then return; end if;
   select id into uid from auth.users where email = 'johann.albino.ti@gmail.com';
   if uid is null then
     raise notice 'Crie o usuário johann.albino.ti@gmail.com em Authentication e rode este arquivo de novo.';
