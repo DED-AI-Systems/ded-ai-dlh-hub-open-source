@@ -1,6 +1,9 @@
-# Publica as imagens no GitHub Container Registry (ghcr.io), públicas para docker pull.
-#   main      → :latest e :<commit>
-#   tag v1.2.3 → :1.2.3, :1.2 e :latest
+# Publica as imagens públicas da edição Community no Docker Hub e no GitHub Container Registry.
+#   Docker Hub: docker.io/<DOCKERHUB_NAMESPACE>/ded-ai-hub-web e ded-ai-hub-worker
+#   GitHub:     ghcr.io/ded-ai-systems/ded-ai-hub-web e ded-ai-hub-worker
+#   main       → :latest e :<commit>     tag v1.2.3 → :1.2.3, :1.2 e :latest
+# Docker Hub precisa de: secrets DOCKERHUB_USERNAME e DOCKERHUB_TOKEN (Account settings → Personal access
+# tokens, permissão Read & Write) e, se o namespace não for "dedaisystems", a variable DOCKERHUB_NAMESPACE.
 name: imagens
 on:
   push:
@@ -10,6 +13,8 @@ on:
 permissions:
   contents: read
   packages: write
+env:
+  NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE || 'dedaisystems' }}
 jobs:
   publicar:
     runs-on: ubuntu-latest
@@ -20,6 +25,15 @@ jobs:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
+      - name: Docker Hub configurado?
+        id: hub
+        env: { U: "${{ secrets.DOCKERHUB_USERNAME }}" }
+        run: echo "ok=$([ -n "$U" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.hub.outputs.ok == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -28,7 +42,9 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/ded-ai-systems/ded-ai-hub-${{ matrix.alvo }}
+          images: |
+            name=docker.io/${{ env.NAMESPACE }}/ded-ai-hub-${{ matrix.alvo }},enable=${{ steps.hub.outputs.ok }}
+            ghcr.io/ded-ai-systems/ded-ai-hub-${{ matrix.alvo }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,prefix=,format=short
@@ -44,3 +60,12 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.alvo }}
           cache-to: type=gha,mode=max,scope=${{ matrix.alvo }}
+      - name: Descrição no Docker Hub (README)
+        if: steps.hub.outputs.ok == 'true' && github.ref == 'refs/heads/main'
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ env.NAMESPACE }}/ded-ai-hub-${{ matrix.alvo }}
+          short-description: "DED AI Hub Community (${{ matrix.alvo }}): integração de dados com LGPD, na sua máquina. ELv2."
+          readme-filepath: ./README.md
