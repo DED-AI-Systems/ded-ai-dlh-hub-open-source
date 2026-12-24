@@ -15,9 +15,9 @@ const PLANOS = [
   {
     id: 'community', nome: 'Community', mensal: 0, anual: 0, selo: 'Código aberto',
     resumo: 'Grátis para sempre, na sua máquina.',
-    creditos: 'Sem cobrança por execução', conexoes: 'Conexões ilimitadas',
+    creditos: 'Sem cobrança por execução', conexoes: 'Até 10 conexões e 5 usuários',
     itens: ['Painel completo, igual ao da nuvem', 'Todos os conectores do catálogo', 'Proteção de dados pessoais (LGPD)',
-      'Agenda, histórico, logs e alertas', '1 organização · papéis Admin, Desenvolvedor e QA', 'Sem suporte da DED AI: você cuida da instalação'],
+      'Agenda, histórico, logs e alertas', '1 organização · papéis Admin, Desenvolvedor e QA', 'Uso por empresa conforme o termo de uso', 'Sem suporte da DED AI: você cuida da instalação'],
     cta: 'Instalar no meu servidor', href: REPO,
   },
   {
@@ -49,7 +49,8 @@ const PLANOS = [
 const COMPARA = [
   ['Onde roda', 'Na sua máquina', 'Nuvem DED AI', 'Nuvem DED AI', 'Nuvem DED AI ou sua nuvem'],
   ['Créditos por mês', 'Sem cobrança', '1.000', '5.000', '25.000'],
-  ['Conexões', 'Ilimitadas', '10', '50', 'Ilimitadas'],
+  ['Conexões', '10', '10', '50', 'Ilimitadas'],
+  ['Usuários', '5', 'Ilimitados', 'Ilimitados', 'Ilimitados'],
   ['Todos os conectores', true, true, true, true],
   ['LGPD (pseudonimização)', true, true, true, true],
   ['Logs, alertas e app de monitoramento', true, true, true, true],

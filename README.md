@@ -14,6 +14,8 @@ nuvem DED AI, para rodar no seu servidor, grátis.
 | Onde roda | Sua máquina | Nuvem DED AI | Nuvem DED AI | Nuvem DED AI ou a sua |
 | Preço | Grátis | R$ 249/mês | R$ 990/mês | a partir de R$ 3.900/mês |
 | Conectores, LGPD, agenda, logs e alertas | ✓ | ✓ | ✓ | ✓ |
+| Usuários | até 5 | ilimitados | ilimitados | ilimitados |
+| Conexões | até 10 | 10 | 50 | ilimitadas |
 | Construtor de conectores com IA | | | ✓ | ✓ |
 | Papel Tech lead | | | ✓ | ✓ |
 | Várias organizações | | | | ✓ |
@@ -148,6 +150,7 @@ Para suporte com prazo, contrate um plano pago em [hub.dedai.com.br/#precos](htt
 
 [Elastic License 2.0](LICENSE) (ELv2), a mesma do Airbyte. Você pode usar, alterar e rodar o Hub na sua
 empresa, inclusive em produção. Não pode oferecê-lo a terceiros como serviço gerenciado, nem remover ou
-contornar a verificação da chave de licença dos recursos pagos.
+contornar a verificação da chave de licença, que também controla os limites da Community (5 usuários e
+10 conexões). Veja o [termo de uso](TERMOS-DE-USO.md): várias equipes na mesma empresa usam um plano pago.
 
 © 2026 [DED AI Systems](https://dedai.com.br).

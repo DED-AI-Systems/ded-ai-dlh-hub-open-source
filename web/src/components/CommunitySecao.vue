@@ -15,7 +15,7 @@ const INCLUI = [
   { t: 'Todos os conectores', d: 'Bancos, planilhas e arquivos, APIs REST e os conectores do catálogo.' },
   { t: 'LGPD de fábrica', d: 'CPF, e-mail, telefone e nome detectados e pseudonimizados antes de gravar.' },
   { t: 'Seus dados não saem', d: 'Tudo roda no seu servidor ou na sua conta AWS. A DED AI não vê nada.' },
-  { t: 'Sem limite e sem créditos', d: 'Conexões, linhas e execuções ilimitadas. Você só paga a máquina.' },
+  { t: 'Sem créditos', d: 'Até 10 conexões e 5 usuários, com linhas e execuções ilimitadas. Você só paga a máquina.' },
   { t: 'Download e diagrama', d: 'Veja o caminho de cada dado e baixe em CSV, Excel ou Parquet.' },
 ]
 const copiado = ref(-1)
@@ -67,6 +67,7 @@ async function copiar(i, t) {
             é só trocar o plano. Com a chave de licença no <code>.env</code>, os recursos aparecem sem reinstalar.</p></div>
         <ul>
           <li><b>Construtor com IA</b> para conectar sistemas que ainda não estão no catálogo</li>
+          <li><b>Usuários e conexões sem limite</b>, numa instalação só para todas as equipes</li>
           <li><b>Hierarquia completa</b> com Tech lead e <b>várias organizações</b></li>
           <li><b>Lakehouse DED AI</b> e fontes públicas do Brasil prontas</li>
           <li><b>Suporte com prazo</b> e SLA de 99,9% no Enterprise</li>

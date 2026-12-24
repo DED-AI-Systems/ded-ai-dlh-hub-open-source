@@ -125,7 +125,7 @@ do $$ begin
     insert into "HubDedAI".conexoes (organizacao_id, nome, fonte_id, destino_id)
     values ('10000000-0000-0000-0000-00000000000a', 'c3', (select id from "HubDedAI".fontes limit 1), '20000000-0000-0000-0000-00000000000a');
     raise exception 'passou do limite do plano';
-  exception when raise_exception then
+  exception when check_violation then
     if sqlerrm not like 'O plano permite 2%' then raise; end if;
   end;
 end $$;
@@ -530,3 +530,42 @@ select "HubDedAI".orquestrador_padrao() = 'worker' as worker_padrao \gset
 \endif
 rollback;
 select 'PLANOS: todos os testes passaram' as resultado;
+
+-- 14. LIMITES DA COMMUNITY: até 5 usuários e 10 conexões por instalação.
+begin;
+insert into "HubDedAI".config (chave, valor) values ('edicao', '"community"');
+delete from "HubDedAI".organizacoes;
+insert into "HubDedAI".organizacoes (id, nome) values ('10000000-0000-0000-0000-0000000000f1', 'Minha empresa');
+insert into auth.users (id, email)
+  select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'u' || i || '@empresa.com'
+  from generate_series(1, 6) i;
+insert into "HubDedAI".membros (organizacao_id, user_id, papel)
+  select '10000000-0000-0000-0000-0000000000f1', ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid,
+         case when i = 1 then 'admin' else 'desenvolvedor' end
+  from generate_series(1, 5) i;
+do $$ begin
+  begin
+    insert into "HubDedAI".membros (organizacao_id, user_id, papel)
+      values ('10000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-000000000106', 'qa');
+    raise exception 'community aceitou o 6º usuário';
+  exception when check_violation then
+    if sqlerrm not like 'A versão Community permite até 5 usuários%' then raise; end if;
+  end;
+end $$;
+-- convidar também barra antes de criar a tarefa
+select pg_temp.como('00000000-0000-0000-0000-000000000101');
+do $$ begin
+  begin
+    perform "HubDedAI".convidar('10000000-0000-0000-0000-0000000000f1', 'novo@empresa.com', 'qa');
+    raise exception 'convite passou do limite';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+select (select limite_conexoes = 10 and limite_usuarios = 5 from "HubDedAI".planos where id = 'community')
+   and (select bool_and(limite_usuarios is null) from "HubDedAI".planos where id <> 'community') as limites_ok \gset
+\if :limites_ok
+\else
+  select 1/0 as limites_community_errados;
+\endif
+rollback;
+select 'LIMITES COMMUNITY: todos os testes passaram' as resultado;

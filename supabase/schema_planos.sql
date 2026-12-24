@@ -58,6 +58,7 @@ grant execute on function "HubDedAI".edicao() to authenticated;
 alter table "HubDedAI".planos add column if not exists preco_anual_mensal numeric(12,2);   -- por mês, no anual
 alter table "HubDedAI".planos add column if not exists descricao text not null default '';
 alter table "HubDedAI".planos add column if not exists sob_consulta boolean not null default false;
+alter table "HubDedAI".planos add column if not exists limite_usuarios int;                -- null = sem limite
 
 insert into "HubDedAI".planos (id, nome, preco_mensal, limite_conexoes, limite_linhas_mes, recursos, ordem) values
   ('community', 'Community', 0, null, null, '{}', -1)
@@ -69,9 +70,9 @@ update "HubDedAI".planos p set
   preco_credito = v.credito, limite_conexoes = v.conexoes, limite_linhas_mes = null,
   recursos = p.recursos || v.recursos, descricao = v.descricao, sob_consulta = v.consulta, ordem = v.ordem
 from (values
-  ('community',    'Community',    0::numeric,   null::numeric, 0::numeric,  0::numeric,    null::int, false, -1,
+  ('community',    'Community',    0::numeric,   null::numeric, 0::numeric,  0::numeric,    10::int,   false, -1,
      '{"sem_creditos": true, "construtor_ia": false, "papeis_avancados": false, "multi_org": false, "agenda_minima_min": 5, "suporte": "nenhum"}'::jsonb,
-     'Grátis para sempre na sua máquina. Núcleo completo para 1 organização.'),
+     'Grátis para sempre na sua máquina. Núcleo completo para 1 organização, até 5 usuários e 10 conexões.'),
   ('teste',        'Teste grátis', 0,            null,          100,         0,             2,         false, 0,
      '{"construtor_ia": false, "papeis_avancados": false, "multi_org": false, "agenda_minima_min": 1440, "suporte": "email"}',
      '14 dias na nuvem DED AI, sem cartão.'),
@@ -87,12 +88,16 @@ from (values
 ) v(id, nome, preco, anual, creditos, credito, conexoes, consulta, ordem, recursos, descricao)
 where p.id = v.id;
 
+-- Usuários por organização: Community até 5 (termo de uso: docs/TERMOS-COMMUNITY.md). Planos pagos sem limite.
+update "HubDedAI".planos set limite_usuarios = case id when 'community' then 5 else null end;
+
 -- Tabela pública de preços (a landing também pode ler daqui).
 create or replace function "HubDedAI".planos_publicos() returns jsonb
 language sql stable security definer set search_path = "HubDedAI", public as $$
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', id, 'nome', nome, 'preco_mensal', preco_mensal, 'preco_anual_mensal', preco_anual_mensal,
     'creditos_mensais', creditos_mensais, 'preco_credito', preco_credito, 'limite_conexoes', limite_conexoes,
+    'limite_usuarios', limite_usuarios,
     'recursos', recursos, 'descricao', descricao, 'sob_consulta', sob_consulta) order by ordem), '[]')
   from "HubDedAI".planos where ativo and id <> 'teste';
 $$;
@@ -163,6 +168,40 @@ create trigger papel_plano before insert or update of papel on "HubDedAI".membro
   for each row execute function "HubDedAI".validar_papel_plano();
 revoke execute on function "HubDedAI".validar_papel_plano() from public, anon, authenticated;
 
+-- ------------------------------------------------------------------ limite de usuários (Community: 5)
+create or replace function "HubDedAI".limite_usuarios(p_org uuid) returns int
+language sql stable security definer set search_path = "HubDedAI", public as $$
+  select p.limite_usuarios from "HubDedAI".organizacoes o join "HubDedAI".planos p on p.id = o.plano_id where o.id = p_org;
+$$;
+grant execute on function "HubDedAI".limite_usuarios(uuid) to authenticated;
+
+create or replace function "HubDedAI"._checar_limite_usuarios(p_org uuid, p_user uuid default null) returns void
+language plpgsql security definer set search_path = "HubDedAI", public as $$
+declare limite int := "HubDedAI".limite_usuarios(p_org); total int;
+begin
+  if limite is null or "HubDedAI".eh_super_admin() then return; end if;
+  select count(*) into total from "HubDedAI".membros
+    where organizacao_id = p_org and (p_user is null or user_id is distinct from p_user);
+  if total >= limite then
+    raise exception 'A versão Community permite até % usuários por instalação. Para mais pessoas ou várias equipes, veja os planos em hub.dedai.com.br/#precos.', limite
+      using errcode = '23514';
+  end if;
+end $$;
+revoke execute on function "HubDedAI"._checar_limite_usuarios(uuid, uuid) from public, anon, authenticated;
+
+create or replace function "HubDedAI".validar_limite_usuarios() returns trigger
+language plpgsql security definer set search_path = "HubDedAI", public as $$
+begin
+  if not exists (select 1 from "HubDedAI".membros where organizacao_id = new.organizacao_id and user_id = new.user_id) then
+    perform "HubDedAI"._checar_limite_usuarios(new.organizacao_id);
+  end if;
+  return new;
+end $$;
+drop trigger if exists limite_usuarios on "HubDedAI".membros;
+create trigger limite_usuarios before insert on "HubDedAI".membros
+  for each row execute function "HubDedAI".validar_limite_usuarios();
+revoke execute on function "HubDedAI".validar_limite_usuarios() from public, anon, authenticated;
+
 create or replace function "HubDedAI".convidar(p_organizacao uuid, p_email text, p_papel text, p_nome text default '')
 returns uuid language plpgsql security definer set search_path = "HubDedAI", public as $$
 declare uid uuid;
@@ -173,6 +212,7 @@ begin
     raise exception 'O papel Tech lead faz parte dos planos Premium e Enterprise. Use Admin, Desenvolvedor ou QA.';
   end if;
   select id into uid from auth.users where lower(email) = lower(trim(p_email));
+  perform "HubDedAI"._checar_limite_usuarios(p_organizacao, uid);
   if uid is not null and "HubDedAI"._conta_do_obras(uid) and not "HubDedAI"._equipe_ded_ai(uid) then
     raise exception 'Este e-mail já tem conta no Obras. Para o Hub, use outro e-mail.';
   end if;

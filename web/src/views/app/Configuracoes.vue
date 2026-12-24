@@ -128,7 +128,10 @@ const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', curren
     <div v-if="aba === 'membros'">
       <p v-if="store.podeConvidar && !store.papeisAvancados" class="muted plano-nota">O papel Tech lead faz parte dos planos Premium e Enterprise.
         <a :href="SITE_PRECOS" target="_blank" rel="noopener">Ver planos</a></p>
-      <form v-if="store.podeConvidar" class="cartao cartao-in convite" @submit.prevent="convidar">
+      <p v-if="plano?.limite_usuarios" class="muted plano-nota">{{ membros.length }} de {{ plano.limite_usuarios }} usuários
+        {{ store.nuvem ? 'do plano' : 'da versão Community' }}.<template v-if="membros.length >= plano.limite_usuarios"> Para mais pessoas ou várias equipes,
+        <a :href="SITE_PRECOS" target="_blank" rel="noopener">veja os planos</a>.</template></p>
+      <form v-if="store.podeConvidar && !(plano?.limite_usuarios && membros.length >= plano.limite_usuarios)" class="cartao cartao-in convite" @submit.prevent="convidar">
         <label class="campo"><span>E-mail</span><input v-model="convite.email" type="email" required /></label>
         <label class="campo"><span>Nome</span><input v-model="convite.nome" /></label>
         <label class="campo"><span>Papel</span><select v-model="convite.papel"><option v-for="p in PAPEIS.filter(p => store.papeisDoPlano().includes(p.id))" :key="p.id" :value="p.id">{{ p.nome }}</option></select>
@@ -175,6 +178,8 @@ const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', curren
         <div class="uso">
           <div><span>Conexões</span><strong>{{ uso.conexoes }} / {{ plano.limite_conexoes ?? '∞' }}</strong>
             <div class="barra"><i :style="{ width: pct(uso.conexoes, plano.limite_conexoes) + '%' }" /></div></div>
+          <div><span>Usuários</span><strong>{{ membros.length }} / {{ plano.limite_usuarios ?? '∞' }}</strong>
+            <div class="barra"><i :style="{ width: pct(membros.length, plano.limite_usuarios) + '%' }" /></div></div>
           <div><span>Linhas sincronizadas no mês</span><strong>{{ fmt.num(uso.linhas) }} / {{ plano.limite_linhas_mes ? fmt.num(plano.limite_linhas_mes) : '∞' }}</strong>
             <div class="barra"><i :style="{ width: pct(uso.linhas, plano.limite_linhas_mes) + '%' }" /></div></div>
         </div>

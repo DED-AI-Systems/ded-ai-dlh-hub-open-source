@@ -433,7 +433,8 @@ begin
       where o.id = new.organizacao_id;
     select count(*) into total from "HubDedAI".conexoes where organizacao_id = new.organizacao_id;
     if limite is not null and total >= limite and not "HubDedAI".eh_super_admin() then
-      raise exception 'O plano permite % conexões. Fale com a DED AI para ampliar.', limite;
+      raise exception 'O plano permite % conexões. Para mais, veja os planos em hub.dedai.com.br/#precos.', limite
+        using errcode = '23514';
     end if;
   end if;
   if new.agenda is distinct from old.agenda or tg_op = 'INSERT' then
