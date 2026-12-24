@@ -20,7 +20,7 @@ async function carregar() {
   try {
     const [cx, ex, cn] = await Promise.all([
       db.list('conexoes', { select: '*, fonte:fontes(id,nome,conector), destino:destinos(id,nome,conector)', eq: { organizacao_id: store.orgId }, order: 'nome', asc: true }),
-      db.list('execucoes', { select: 'id,conexao_id,status,criada_em,finalizada_em,linhas', eq: { organizacao_id: store.orgId }, limit: 300 }),
+      db.list('execucoes', { select: 'id,conexao_id,status,orquestrador,criada_em,finalizada_em,linhas,execucao_etapas(etapa,status,tentativa,ordem)', eq: { organizacao_id: store.orgId }, limit: 300 }),
       db.list('conectores', { select: 'id,titulo,categoria', order: null }),
     ])
     conexoes.value = cx
@@ -60,7 +60,7 @@ onUnmounted(() => clearInterval(timer))
             <td><span class="linha"><ConectorIcone :titulo="conectores[c.fonte?.conector]?.titulo" :categoria="conectores[c.fonte?.conector]?.categoria" :tamanho="24" />{{ c.fonte?.nome }}</span></td>
             <td><span class="linha"><ConectorIcone :titulo="conectores[c.destino?.conector]?.titulo" categoria="destino" :tamanho="24" />{{ c.destino?.nome }}</span></td>
             <td class="muted">{{ agendaTxt(c) }}</td>
-            <td><span class="linha"><StatusExecucao :status="ultimas[c.id]?.status" /><small class="muted">{{ fmt.relativo(ultimas[c.id]?.criada_em) }}</small></span></td>
+            <td><span class="linha"><StatusExecucao :execucao="ultimas[c.id]" /><small class="muted">{{ fmt.relativo(ultimas[c.id]?.criada_em) }}</small></span></td>
             <td @click.stop><label class="chave"><input type="checkbox" :checked="c.ativa" :disabled="!store.podeOperar" @change="alternar(c)" /><span /></label></td>
           </tr>
         </tbody>

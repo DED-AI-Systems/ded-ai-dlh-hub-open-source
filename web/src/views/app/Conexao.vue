@@ -1,4 +1,5 @@
 <script setup>
+import ErroExecucao from '../../components/ErroExecucao.vue'
 // Página da conexão com as abas do Airbyte: Status, Histórico, Streams e Configurações.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -37,7 +38,7 @@ async function carregar(tudo = false) {
       conexao.value = cx
     }
     const [ex, es] = await Promise.all([
-      db.list('execucoes', { eq: { conexao_id: id }, limit: 50 }),
+      db.list('execucoes', { select: '*, execucao_etapas(etapa,status,tentativa,ordem)', eq: { conexao_id: id }, limit: 50 }),
       db.list('estados_stream', { eq: { conexao_id: id }, order: 'stream', asc: true }),
     ])
     execucoes.value = ex; estados.value = es
@@ -119,12 +120,12 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
     <!-- STATUS -->
     <div v-if="aba === 'status'">
       <div class="kpis">
-        <div class="cartao cartao-in"><small>Situação</small><StatusExecucao :status="atual?.status || ultima?.status" /></div>
+        <div class="cartao cartao-in"><small>Situação</small><StatusExecucao :execucao="atual || ultima" /></div>
         <div class="cartao cartao-in"><small>Última com sucesso</small><strong>{{ fmt.relativo(ultimaOk?.finalizada_em) }}</strong></div>
         <div class="cartao cartao-in"><small>Linhas na última</small><strong>{{ fmt.num(ultimaOk?.linhas) }}</strong></div>
         <div class="cartao cartao-in"><small>Frequência</small><strong>{{ agendaTxt }}</strong><small v-if="conexao.proxima_execucao">próxima {{ fmt.data(conexao.proxima_execucao) }}</small></div>
       </div>
-      <p v-if="ultima?.status === 'falhou'" class="alerta"><strong>Última sincronização falhou:</strong> {{ ultima.erro }}</p>
+      <ErroExecucao v-if="ultima?.status === 'falhou'" titulo="A última execução falhou." :erro="ultima.erro || 'falhou'" />
       <div class="cartao">
         <table class="tabela">
           <thead><tr><th>Stream</th><th>Modo</th><th>Linhas (última)</th><th>Tamanho</th><th>Dados pessoais tratados</th><th>Estado incremental</th></tr></thead>
@@ -152,7 +153,7 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
         <tbody>
           <template v-for="e in execucoes" :key="e.id">
             <tr class="clicavel" @click="aberta = aberta === e.id ? null : e.id">
-              <td><StatusExecucao :status="e.status" /></td>
+              <td><StatusExecucao :execucao="e" /></td>
               <td>{{ fmt.data(e.iniciada_em || e.criada_em) }}</td>
               <td>{{ fmt.duracao(e.iniciada_em, e.finalizada_em) }}</td>
               <td>{{ fmt.num(e.linhas) }}</td>
@@ -160,7 +161,7 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
               <td class="muted">{{ { manual: 'Manual', agenda: 'Agendada', api: 'API' }[e.gatilho] }}</td>
             </tr>
             <tr v-if="aberta === e.id"><td colspan="6" class="log-cel">
-              <p v-if="e.erro" class="alerta">{{ e.erro }}</p>
+              <ErroExecucao :erro="e.erro" />
               <pre class="log">{{ e.log || 'Sem log ainda.' }}</pre>
             </td></tr>
           </template>

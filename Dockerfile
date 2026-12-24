@@ -14,13 +14,16 @@ COPY web/ ./
 RUN VITE_EDICAO=propria npm run build
 
 FROM nginx:1.29-alpine AS web
+ARG VERSAO=dev
+ENV HUB_VERSAO_IMAGEM=${VERSAO}
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --chmod=755 nginx/40-hub-config.sh /docker-entrypoint.d/40-hub-config.sh
 COPY --from=painel /web/dist /usr/share/nginx/html
 RUN chmod -R a+rX /usr/share/nginx/html
 LABEL org.opencontainers.image.title="ded-ai-hub-web" \
       org.opencontainers.image.source="https://github.com/DED-AI-Systems/ded-ai-dlh-hub-open-source" \
-      org.opencontainers.image.licenses="Elastic-2.0"
+      org.opencontainers.image.licenses="Elastic-2.0" \
+      org.opencontainers.image.version="${VERSAO}"
 EXPOSE 80
 
 # ---------------------------------------------------------------- worker (Python)
@@ -35,15 +38,17 @@ COPY backend/src ./src
 RUN pip install ".[bancos]"
 
 FROM python:${PYTHON_VERSION}-slim AS worker
+ARG VERSAO=dev
 RUN apt-get update && apt-get install -y --no-install-recommends libsybdb5 && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:$PATH \
-    HUB_TIMEZONE=America/Sao_Paulo HUB_SQL_DIR=/opt/hub/supabase
+    HUB_TIMEZONE=America/Sao_Paulo HUB_SQL_DIR=/opt/hub/supabase HUB_VERSAO_IMAGEM=${VERSAO}
 COPY --from=build /opt/venv /opt/venv
 COPY supabase /opt/hub/supabase
 RUN chmod -R a+rX /opt/hub /opt/venv
 LABEL org.opencontainers.image.title="ded-ai-hub-worker" \
       org.opencontainers.image.source="https://github.com/DED-AI-Systems/ded-ai-dlh-hub-open-source" \
-      org.opencontainers.image.licenses="Elastic-2.0"
+      org.opencontainers.image.licenses="Elastic-2.0" \
+      org.opencontainers.image.version="${VERSAO}"
 RUN mkdir -p /dados && chown 1000 /dados
 USER 1000
 WORKDIR /tmp

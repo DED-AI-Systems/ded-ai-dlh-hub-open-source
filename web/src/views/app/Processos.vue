@@ -1,4 +1,6 @@
 <script setup>
+import ErroExecucao from '../../components/ErroExecucao.vue'
+import { ETAPAS, erroAmigavel } from '../../execucao.js'
 // Processos: cada conexão vira um pipeline no orquestrador (leitura → organização → entrega),
 // gerado do banco do Hub. Aqui a organização acompanha cada execução etapa por etapa.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -7,13 +9,6 @@ import StatusExecucao from '../../components/StatusExecucao.vue'
 import { db, fmt, supabase, AGENDAS } from '../../supabase.js'
 import { store } from '../../store.js'
 
-const ETAPAS = {
-  ingest: { nome: 'Leitura', desc: 'Busca os dados na fonte e aplica a LGPD' },
-  refine: { nome: 'Organização', desc: 'Grava no lakehouse, por data, com catálogo' },
-  entrega: { nome: 'Entrega', desc: 'Envia ao destino da conexão' },
-  dbt: { nome: 'Modelagem', desc: 'Camadas prata e ouro' },
-  manutencao: { nome: 'Manutenção', desc: 'Compactação e limpeza' },
-}
 const processos = ref([])
 const execucoes = ref([])
 const etapas = ref({})
@@ -38,7 +33,7 @@ async function carregar() {
     const ids = ps.map(p => p.id)
     if (ids.length) {
       const { data: ex, error: e2 } = await supabase.from('execucoes')
-        .select('id,processo_id,status,gatilho,criada_em,iniciada_em,finalizada_em,linhas,bytes,custo_creditos,erro')
+        .select('id,processo_id,status,orquestrador,gatilho,criada_em,iniciada_em,finalizada_em,linhas,bytes,custo_creditos,erro,execucao_etapas(etapa,status,tentativa,ordem)')
         .in('processo_id', ids).order('criada_em', { ascending: false }).limit(400)
       if (e2) throw e2
       execucoes.value = ex
@@ -88,7 +83,7 @@ function abrirExec(id) {
   if (execAberta.value) carregarEtapas(id)
 }
 const MAP_ETAPA = { ok: 'ok', falhou: 'erro', executando: 'info', pendente: '', pulada: '' }
-const NOME_STATUS_ETAPA = { ok: 'Concluída', falhou: 'Falhou', executando: 'Rodando', pendente: 'Aguardando', pulada: 'Pulada' }
+const NOME_STATUS_ETAPA = { ok: 'Concluída', falhou: 'Falhou', executando: 'Em andamento', pendente: 'Aguardando', pulada: 'Pulada' }
 
 watch(publicos, () => { aberto.value = null; execAberta.value = null; carregando.value = true; carregar() })
 onMounted(() => { carregar(); timer = setInterval(carregar, 8000) })
@@ -120,7 +115,7 @@ onUnmounted(() => clearInterval(timer))
             <small class="muted">{{ p.descricao || p.etapas.map(e => ETAPAS[e]?.nome || e).join(' → ') }}</small>
           </div>
           <div class="dado"><small class="muted">Agenda</small><span>{{ agendaTxt(p) }}</span></div>
-          <div class="dado"><small class="muted">Última</small><span class="linha"><StatusExecucao :status="ultima(p)?.status" /><small class="muted">{{ fmt.relativo(ultima(p)?.criada_em) }}</small></span></div>
+          <div class="dado"><small class="muted">Última</small><span class="linha"><StatusExecucao :execucao="ultima(p)" /><small class="muted">{{ fmt.relativo(ultima(p)?.criada_em) }}</small></span></div>
           <div class="dado"><small class="muted">Sucesso (20 últ.)</small><span>{{ sucesso(p) === null ? '—' : sucesso(p) + '%' }}</span></div>
           <div v-if="p.conexao_id && custos[p.conexao_id] !== undefined" class="dado"><small class="muted">Por execução</small><span>{{ fmt.num(custos[p.conexao_id]) }} crédito{{ custos[p.conexao_id] === 1 ? '' : 's' }}</span></div>
           <div class="acoes" @click.stop>
@@ -142,7 +137,7 @@ onUnmounted(() => clearInterval(timer))
               <template v-for="e in daProcesso(p).slice(0, 15)" :key="e.id">
                 <tr class="clicavel" :class="{ sel: execAberta === e.id }" @click="abrirExec(e.id)">
                   <td>{{ fmt.data(e.criada_em) }}</td>
-                  <td><StatusExecucao :status="e.status" /></td>
+                  <td><StatusExecucao :execucao="e" /></td>
                   <td class="muted">{{ { manual: 'Rodar agora', agenda: 'Agenda', api: 'API' }[e.gatilho] || e.gatilho }}</td>
                   <td class="muted">{{ fmt.duracao(e.iniciada_em, e.finalizada_em) }}</td>
                   <td>{{ fmt.num(e.linhas) }}</td>
@@ -150,7 +145,7 @@ onUnmounted(() => clearInterval(timer))
                 </tr>
                 <tr v-if="execAberta === e.id" class="detalhe">
                   <td :colspan="publicos ? 5 : 6">
-                    <p v-if="e.erro" class="alerta pequeno">{{ e.erro }}</p>
+                    <ErroExecucao :erro="e.erro" pequeno />
                     <div class="etapas">
                       <div v-for="et in etapas[e.id] || []" :key="et.etapa" class="etapa" :class="MAP_ETAPA[et.status]">
                         <div class="linha">
@@ -161,7 +156,7 @@ onUnmounted(() => clearInterval(timer))
                           <small class="muted">{{ fmt.duracao(et.iniciada_em, et.finalizada_em) }}<template v-if="et.linhas"> · {{ fmt.num(et.linhas) }} linhas</template><template v-if="et.tentativa > 1"> · tentativa {{ et.tentativa }}</template></small>
                           <button v-if="et.log || et.erro" class="btn btn-link btn-p" @click="logAberto = logAberto === e.id + et.etapa ? null : e.id + et.etapa">{{ logAberto === e.id + et.etapa ? 'Esconder log' : 'Ver log' }}</button>
                         </div>
-                        <p v-if="et.erro" class="erro-etapa">{{ et.erro }}</p>
+                        <p v-if="et.erro" class="erro-etapa">{{ erroAmigavel(et.erro).mensagem }}</p>
                         <pre v-if="logAberto === e.id + et.etapa" class="log">{{ et.log || 'Sem log.' }}</pre>
                         <div v-if="et.detalhe && Object.keys(et.detalhe).length && logAberto === e.id + et.etapa" class="streams">
                           <span v-for="(d, s) in et.detalhe" :key="s" class="selo">{{ s }}: {{ fmt.num(d.linhas) }} linhas</span>

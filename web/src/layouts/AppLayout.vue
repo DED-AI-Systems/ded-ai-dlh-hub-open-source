@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { nomePapel, store, trocarOrg } from '../store.js'
 import { supabase } from '../supabase.js'
-import { SITE_PRECOS } from '../edicao.js'
+import { SITE_PRECOS, VERSAO } from '../edicao.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -66,7 +66,7 @@ async function sair() { await supabase.auth.signOut(); router.push('/app/entrar'
         <small v-if="store.papel" class="papel">{{ nomePapel(store.papel) }}</small>
         <button class="btn-link btn sair" @click="sair">Sair</button>
         <a v-if="store.nomeEdicao" class="edicao" :href="SITE_PRECOS" target="_blank" rel="noopener"
-           :title="store.instancia.licenca ? `Licença de ${store.instancia.licenca.cliente}` : 'Licença Elastic 2.0 — conheça os planos'">{{ store.nomeEdicao }}</a>
+           :title="store.instancia.licenca ? `Licença de ${store.instancia.licenca.cliente}` : 'Licença Elastic 2.0 — conheça os planos'">{{ store.nomeEdicao }}<template v-if="VERSAO"> · v{{ VERSAO }}</template></a>
         <Copyright claro />
       </div>
     </aside>

@@ -10,3 +10,5 @@ export const SUPABASE_ANON_KEY = cfg.anonKey || import.meta.env.VITE_SUPABASE_AN
 // Verificação anti-robô (Cloudflare Turnstile) só na nuvem.
 export const TURNSTILE_SITE_KEY = NUVEM ? (import.meta.env.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAGxabDPqvWLU_ro0').trim() : ''
 export const SITE_PRECOS = 'https://hub.dedai.com.br/#precos'
+// Versão da imagem da instalação própria (vem do /config.js); vazio na nuvem.
+export const VERSAO = cfg.versao && cfg.versao !== 'dev' ? cfg.versao : ''

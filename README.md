@@ -91,7 +91,12 @@ git pull
 docker compose pull && docker compose up -d
 ```
 
-As migrações do banco rodam sozinhas no serviço `instalar`. Fixe uma versão com `HUB_VERSAO=1.2.3` no `.env`.
+As migrações do banco rodam sozinhas no serviço `instalar`.
+
+Versões seguem o padrão semântico (1.0.0, 1.0.1, 1.1.0...): veja as mudanças em
+[Releases](https://github.com/DED-AI-Systems/ded-ai-dlh-hub-open-source/releases). Cada imagem tem as tags
+`1.0.1`, `1.0`, `1` e `latest`. Em produção, fixe uma versão no `.env` (`HUB_VERSAO=1.0.1`) e troque quando
+quiser atualizar; `HUB_VERSAO=1.0` recebe só as correções da 1.0.
 
 ## Backup
 
