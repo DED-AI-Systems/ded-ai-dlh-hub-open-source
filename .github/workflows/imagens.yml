@@ -1,22 +1,70 @@
-# Publica as imagens públicas da edição Community no Docker Hub e no GitHub Container Registry.
+# Publica as imagens da edição Community com versão semântica: 1.0.0, 1.0.1, 1.0.2...
+#   Cada push na main gera a próxima versão de correção (1.0.x) e cria a tag e o release no GitHub.
+#   Versão nova de recurso ou que quebra compatibilidade: rode à mão (Actions → imagens → Run workflow)
+#   escolhendo minor (1.1.0) ou major (2.0.0), ou ponha [minor] / [major] na mensagem do commit.
+# Tags de cada imagem: 1.0.1, 1.0, 1 e latest.
 #   Docker Hub: docker.io/<DOCKERHUB_NAMESPACE>/ded-ai-hub-web e ded-ai-hub-worker
 #   GitHub:     ghcr.io/ded-ai-systems/ded-ai-hub-web e ded-ai-hub-worker
-#   main       → :latest e :<commit>     tag v1.2.3 → :1.2.3, :1.2 e :latest
-# Docker Hub precisa de: secrets DOCKERHUB_USERNAME e DOCKERHUB_TOKEN (Account settings → Personal access
-# tokens, permissão Read & Write) e, se o namespace não for "dedaisystems", a variable DOCKERHUB_NAMESPACE.
+# Docker Hub precisa dos secrets DOCKERHUB_USERNAME e DOCKERHUB_TOKEN (Read, Write, Delete) e, se o
+# namespace não for "dedaisystems", da variable DOCKERHUB_NAMESPACE.
 name: imagens
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tipo:
+        description: "Tipo de versão"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
 permissions:
-  contents: read
+  contents: write
   packages: write
+concurrency:
+  group: imagens
+  cancel-in-progress: false
 env:
   NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE || 'dedaisystems' }}
 jobs:
+  versao:
+    runs-on: ubuntu-latest
+    outputs:
+      versao: ${{ steps.v.outputs.versao }}
+      menor: ${{ steps.v.outputs.menor }}
+      maior: ${{ steps.v.outputs.maior }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: v
+        env:
+          TIPO: ${{ inputs.tipo }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          # Rodando de novo o mesmo commit: reaproveita a versão que ele já tem
+          atual=$(git tag --points-at HEAD -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -1)
+          if [ -n "$atual" ]; then v=${atual#v}
+          else
+            ultima=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -1)
+            if [ -z "$ultima" ]; then v=1.0.0
+            else
+              IFS=. read -r ma mi pa <<< "${ultima#v}"
+              tipo="${TIPO:-patch}"
+              case "$MSG" in *"[major]"*) tipo=major;; *"[minor]"*) tipo=minor;; esac
+              case "$tipo" in
+                major) v="$((ma + 1)).0.0" ;;
+                minor) v="$ma.$((mi + 1)).0" ;;
+                *)     v="$ma.$mi.$((pa + 1))" ;;
+              esac
+            fi
+          fi
+          echo "versao=$v" >> "$GITHUB_OUTPUT"
+          echo "menor=${v%.*}" >> "$GITHUB_OUTPUT"
+          echo "maior=${v%%.*}" >> "$GITHUB_OUTPUT"
+          echo "### Versão $v" >> "$GITHUB_STEP_SUMMARY"
+
   publicar:
+    needs: versao
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -25,8 +73,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
-      # Limpa espaços e quebras de linha que vêm junto ao colar o segredo (causa do
-      # "malformed HTTP Authorization header") e entra no Docker Hub.
+      # Limpa espaços e quebras de linha que vêm junto ao colar o segredo e entra no Docker Hub.
       - name: Docker Hub
         id: hub
         env:
@@ -51,16 +98,19 @@ jobs:
             name=docker.io/${{ env.NAMESPACE }}/ded-ai-hub-${{ matrix.alvo }},enable=${{ steps.hub.outputs.ok }}
             ghcr.io/ded-ai-systems/ded-ai-hub-${{ matrix.alvo }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,prefix=,format=short
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=${{ needs.versao.outputs.versao }}
+            type=raw,value=${{ needs.versao.outputs.menor }}
+            type=raw,value=${{ needs.versao.outputs.maior }}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.version=${{ needs.versao.outputs.versao }}
       - uses: docker/build-push-action@v6
         with:
           context: .
           target: ${{ matrix.alvo }}
           platforms: linux/amd64,linux/arm64
           push: true
+          build-args: VERSAO=${{ needs.versao.outputs.versao }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.alvo }}
@@ -68,7 +118,7 @@ jobs:
       # A descrição precisa de token com Read, Write, Delete; se falhar, as imagens já foram publicadas.
       - name: Descrição no Docker Hub (README)
         continue-on-error: true
-        if: steps.hub.outputs.ok == 'true' && github.ref == 'refs/heads/main'
+        if: steps.hub.outputs.ok == 'true'
         uses: peter-evans/dockerhub-description@v4
         with:
           username: ${{ steps.hub.outputs.usuario }}
@@ -76,3 +126,31 @@ jobs:
           repository: ${{ env.NAMESPACE }}/ded-ai-hub-${{ matrix.alvo }}
           short-description: "DED AI Hub Community (${{ matrix.alvo }}): integração de dados com LGPD, na sua máquina. ELv2."
           readme-filepath: ./README.md
+
+  release:
+    needs: [versao, publicar]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Tag e release v${{ needs.versao.outputs.versao }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          V: ${{ needs.versao.outputs.versao }}
+        run: |
+          if ! git rev-parse "v$V" >/dev/null 2>&1; then
+            git tag "v$V" && git push origin "v$V"
+          fi
+          if ! gh release view "v$V" >/dev/null 2>&1; then
+            gh release create "v$V" --title "v$V" --generate-notes --notes "$(cat <<NOTAS
+          ## Instalar ou atualizar
+
+          \`\`\`bash
+          docker pull ${NAMESPACE}/ded-ai-hub-web:$V
+          docker pull ${NAMESPACE}/ded-ai-hub-worker:$V
+          \`\`\`
+
+          Para fixar esta versão, use \`HUB_VERSAO=$V\` no \`.env\` e rode \`docker compose up -d\`.
+          NOTAS
+          )"
+          fi
