@@ -10,7 +10,9 @@ import yaml
 from hub.connectors.base import ConnectorError, DestinationConnector, SourceConnector
 from hub.connectors.destinations.dedai import DedAiLakehouseDestination
 from hub.connectors.destinations.lakehouse import LakehouseDestination
+from hub.connectors.destinations.nosql import BuscaDestination, DynamoDestination, MongoDestination
 from hub.connectors.destinations.postgres import PostgresDestination
+from hub.connectors.destinations.sql import MySqlDestination, OracleDestination, SqliteDestination, SqlServerDestination
 from hub.connectors.sources.files import FileSource
 from hub.connectors.sources.publico import AneelTarifasSource, BcbSgsSource, CkanSource, PgfnDividaAtivaSource
 from hub.connectors.sources.rest import DeclarativeRestSource, SimpleRestSource
@@ -36,7 +38,19 @@ BUILTIN_SOURCES: list[type[SourceConnector]] = [
     CkanSource,
 ]
 DESTINATIONS: dict[str, type[DestinationConnector]] = {
-    c.key: c for c in (DedAiLakehouseDestination, LakehouseDestination, PostgresDestination)
+    c.key: c
+    for c in (
+        DedAiLakehouseDestination,
+        LakehouseDestination,
+        PostgresDestination,
+        MySqlDestination,
+        SqlServerDestination,
+        OracleDestination,
+        SqliteDestination,
+        MongoDestination,
+        DynamoDestination,
+        BuscaDestination,
+    )
 }
 
 

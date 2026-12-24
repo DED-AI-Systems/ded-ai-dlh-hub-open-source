@@ -123,7 +123,7 @@ class _PgWriter(StreamWriter):
 class PostgresDestination(DestinationConnector):
     key = "postgres_destino"
     title = "PostgreSQL"
-    description = "Grava em tabelas de um PostgreSQL (do cliente ou da DED AI)."
+    description = "Grava em tabelas de um PostgreSQL (também Supabase, Neon, Amazon RDS e Aurora PostgreSQL)."
     fields = [
         Field("host", "Endereço do servidor"),
         Field("port", "Porta", type="number", default=5432),

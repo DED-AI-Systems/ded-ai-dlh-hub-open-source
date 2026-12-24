@@ -84,13 +84,50 @@ const onde = computed(() => {
       sql: cfg.glue_database ? (s) => `select * from ${cfg.glue_database}.${slug(`${orgSlug.value}__${cx}__${s}`)}` : null,
     }
   }
-  if (/postgres|mysql|sqlserver|banco/.test(d.conector)) {
-    const schema = cfg.schema || 'public'
+  const tabela = (s) => slug(`${cx}__${s}`)
+  if (/postgres|sqlserver|oracle/.test(d.conector)) {
+    const schema = cfg.schema || { postgres_destino: 'public', sqlserver_destino: 'dbo' }[d.conector] || cfg.username || ''
+    const onde = d.conector === 'oracle_destino' ? `serviço ${cfg.service_name || ''}` : `banco ${cfg.database || ''}`
     return {
       titulo: kDestino.value.titulo || 'Seu banco de dados',
-      texto: `Uma tabela por tabela da fonte no seu banco ${cfg.database || ''}, schema ${schema}. O nome é <conexão>__<tabela>; colunas novas na fonte entram sozinhas.`,
-      caminho: (s) => `${schema}.${slug(`${cx}__${s}`)}`,
-      sql: (s) => `select * from ${schema}.${slug(`${cx}__${s}`)}`,
+      texto: `Uma tabela por tabela da fonte no ${onde}, schema ${schema}. O nome é <conexão>__<tabela>; colunas novas na fonte entram sozinhas e, no modo incremental, linhas com a mesma chave são atualizadas.`,
+      caminho: (s) => (schema ? `${schema}.${tabela(s)}` : tabela(s)),
+      sql: (s) => `select * from ${schema ? schema + '.' : ''}${tabela(s)}`,
+    }
+  }
+  if (/mysql|sqlite/.test(d.conector)) {
+    const base = d.conector === 'sqlite_destino' ? `arquivo ${cfg.path || ''}` : `banco ${cfg.database || ''}`
+    return {
+      titulo: kDestino.value.titulo || 'Seu banco de dados',
+      texto: `Uma tabela por tabela da fonte no ${base}. O nome é <conexão>__<tabela>; colunas novas na fonte entram sozinhas e, no modo incremental, linhas com a mesma chave são atualizadas.`,
+      caminho: (s) => tabela(s),
+      sql: (s) => `select * from ${tabela(s)}`,
+    }
+  }
+  if (d.conector === 'mongodb_destino') {
+    return {
+      titulo: 'MongoDB',
+      texto: `Uma coleção por tabela da fonte no banco ${cfg.database || 'hub'}. Cada linha vira um documento; com chave primária, o _id é a chave e rodar de novo atualiza em vez de duplicar.`,
+      caminho: (s) => `${cfg.database || 'hub'}.${tabela(s)}`,
+      sql: (s) => `db.${tabela(s)}.find()`,
+    }
+  }
+  if (d.conector === 'dynamodb_destino') {
+    const px = cfg.prefix ?? 'hub_'
+    return {
+      titulo: 'Amazon DynamoDB',
+      texto: `Uma tabela do DynamoDB por tabela da fonte, na região ${cfg.region || 'us-east-1'}, com a chave hub_id (a chave primária da fonte). A tabela é criada sozinha, sob demanda.`,
+      caminho: (s) => `${px}${tabela(s)}`,
+      sql: null,
+    }
+  }
+  if (d.conector === 'elasticsearch_destino') {
+    const px = cfg.prefix ?? 'hub_'
+    return {
+      titulo: 'Elasticsearch / OpenSearch',
+      texto: `Um índice por tabela da fonte em ${cfg.url || 'seu cluster'}, pronto para busca e dashboards (Kibana / OpenSearch Dashboards). Na carga completa o índice novo entra no lugar do antigo de uma vez.`,
+      caminho: (s) => `${px}${tabela(s)}`,
+      sql: (s) => `GET ${px}${tabela(s)}/_search`,
     }
   }
   return { titulo: d.nome, texto: `Os dados vão para ${d.nome}.`, caminho: () => '', sql: null }
@@ -183,7 +220,7 @@ async function copiar(t) { try { await navigator.clipboard.writeText(t) } catch 
           <li v-for="s in streams.slice(0, 8)" :key="s.name">
             <span class="mono">{{ s.name }}</span>
             <code>{{ localReal(s) || onde.caminho(s.name) }}</code>
-            <button v-if="onde.sql" class="btn-link btn" title="Copiar a consulta SQL" @click="copiar(onde.sql(s.name))">Copiar SQL</button>
+            <button v-if="onde.sql" class="btn-link btn" title="Copiar a consulta" @click="copiar(onde.sql(s.name))">Copiar consulta</button>
           </li>
         </ul>
         <div v-if="podeBaixar" class="baixar-bloco">

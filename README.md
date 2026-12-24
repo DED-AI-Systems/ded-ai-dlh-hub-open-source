@@ -3,7 +3,7 @@
 ![DED AI Hub Community: painel com o diagrama de uma conexão](https://raw.githubusercontent.com/DED-AI-Systems/ded-ai-dlh-hub-open-source/main/docs/img/hero.png)
 
 Integração de dados sem burocracia, na sua máquina. Conecte bancos, planilhas, ERPs, APIs e dados públicos
-do Brasil e entregue tudo organizado num lakehouse ou no seu Postgres, com a proteção de dados pessoais
+do Brasil e entregue tudo organizado num lakehouse ou no seu banco (Postgres, MySQL, SQL Server, Oracle, MongoDB…), com a proteção de dados pessoais
 (LGPD) feita antes de os dados chegarem ao destino.
 
 Esta é a edição aberta do [DED AI Hub](https://hub.dedai.com.br): o mesmo painel e os mesmos conectores da
@@ -89,7 +89,8 @@ Traefik, ou um Application Load Balancer da AWS). Use o endereço com `https://`
 
 - **Fontes**: bancos (Postgres, MySQL, SQL Server, Oracle, SQLite), arquivos (CSV, Excel, JSON, Parquet, ZIP
   por link, FTP ou S3), APIs REST e os conectores do catálogo.
-- **Destinos**: lakehouse em Parquet (pasta local `/dados/...` ou S3) e Postgres.
+- **Destinos**: lakehouse em Parquet (pasta local `/dados/...` ou S3); bancos relacionais (PostgreSQL/Supabase,
+  MySQL/MariaDB, SQL Server, Oracle, SQLite); não relacionais (MongoDB, DynamoDB, Elasticsearch/OpenSearch).
 - **Convites**: sem servidor de e-mail, o painel mostra o link do convite para você copiar e mandar.
   Com SMTP no `.env` (`SMTP_HOST`, `SMTP_USER`...), os convites e o "esqueci a senha" saem por e-mail.
 - **Créditos**: não há cobrança por execução na instalação própria; a tela de créditos não aparece.

@@ -19,12 +19,13 @@ dependencies = [
     "openpyxl>=3.1",
     "anthropic>=2.24",
     "cryptography>=46",
+    "pymongo>=4.10",
 ]
 
 [project.optional-dependencies]
-# Drivers dos bancos de origem (o Postgres já vem no psycopg).
+# Drivers dos bancos de origem e de destino (o Postgres já vem no psycopg).
 bancos = ["pymysql>=1.1", "pymssql>=2.4", "oracledb>=26"]
-dev = ["pytest>=8", "ruff>=0.14", "moto[s3,glue]>=5"]
+dev = ["pytest>=8", "ruff>=0.14", "moto[s3,glue,dynamodb]>=5"]
 
 [project.scripts]
 hub = "hub.cli:main"

@@ -54,7 +54,7 @@ const DUVIDAS = [
   {
     tema: 'Dados e destinos',
     itens: [
-      { p: 'Para onde vão os dados?', r: 'Você escolhe: para o lakehouse da DED AI (organizado por data, pronto para consultas SQL e para qualquer BI), para um bucket na nuvem da sua empresa ou para um banco Postgres seu. Também dá para usar os dois: fica no lakehouse e é entregue no seu banco.' },
+      { p: 'Para onde vão os dados?', r: 'Você escolhe: para o lakehouse da DED AI (organizado por data, pronto para consultas SQL e para qualquer BI), para um bucket na nuvem da sua empresa, para um banco relacional seu (PostgreSQL, Supabase, MySQL, MariaDB, SQL Server, Oracle ou SQLite) ou para um não relacional (MongoDB, DynamoDB, Elasticsearch ou OpenSearch). Também dá para usar os dois: fica no lakehouse e é entregue no seu banco.' },
       { p: 'Com que frequência os dados são atualizados?', r: 'No horário que você definir, de uma vez por dia até a cada poucos minutos, conforme o plano. E quando precisar, é só clicar em "Rodar agora" no painel.' },
       { p: 'Vai pesar no meu banco de dados?', r: 'Não. Quando a tabela tem uma coluna de data de alteração ou um código crescente, o Hub lê só o que mudou desde a última vez (sincronização incremental). As leituras são em blocos e podem ser agendadas para fora do horário de pico.' },
       { p: 'E se uma tabela mudar de estrutura (coluna nova, tipo diferente)?', r: 'O Hub acompanha: colunas novas entram sozinhas e o contrato de cada tabela (colunas, tipos, dados pessoais) fica registrado em cada carga. Se algo incompatível aparecer, a execução avisa com a mensagem do problema em vez de gravar dado errado.' },
@@ -173,7 +173,7 @@ function contato(origem) { window.gtag?.('event', 'contato', { origem }) }
     <section id="fontes" class="bloco cinza">
       <div class="conteiner">
         <h2>De onde a gente traz</h2>
-        <p class="sub">E leva para um lakehouse pronto para análise ou para o seu banco Postgres.</p>
+        <p class="sub">E leva para um lakehouse pronto para análise ou para o seu banco: PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, DynamoDB, Elasticsearch e outros.</p>
         <div class="cinco">
           <div v-for="f in FONTES" :key="f.t" class="cartao cartao-in fonte"><h3>{{ f.t }}</h3><p>{{ f.d }}</p></div>
         </div>

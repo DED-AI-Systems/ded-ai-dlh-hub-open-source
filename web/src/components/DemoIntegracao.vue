@@ -79,7 +79,7 @@ const colunasSaida = computed(() => ['id', 'nome', 'cpf', 'email', 'telefone', '
 // ------------------------------------------------------------------ 5. destino e agenda
 const DESTINOS = [
   { id: 'lake', nome: 'Lakehouse DED AI', desc: 'Organizado por data, com catálogo para consultas e BI. Nada para configurar.' },
-  { id: 'banco', nome: 'Banco de dados da sua empresa', desc: 'As tabelas chegam prontas no seu banco, atualizadas.' },
+  { id: 'banco', nome: 'Banco de dados da sua empresa', desc: 'PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, DynamoDB ou Elasticsearch, sempre atualizado.' },
   { id: 'nuvem', nome: 'Nuvem da sua empresa', desc: 'Arquivos Parquet no seu bucket, por data.' },
 ]
 const destino = ref('lake')

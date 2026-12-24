@@ -7,9 +7,18 @@ const props = defineProps({ conectores: Array })
 const emit = defineEmits(['escolher'])
 const busca = ref('')
 const categoria = ref('')
-const cats = computed(() => [...new Set(props.conectores.map(c => c.categoria))])
+// Destinos vêm todos com categoria "destino": o filtro separa por tipo de banco.
+const GRUPO_DESTINO = {
+  dedai_lakehouse: 'lakehouse', lakehouse: 'lakehouse',
+  postgres_destino: 'relacional', mysql_destino: 'relacional', sqlserver_destino: 'relacional',
+  oracle_destino: 'relacional', sqlite_destino: 'relacional',
+  mongodb_destino: 'nosql', dynamodb_destino: 'nosql', elasticsearch_destino: 'nosql',
+}
+const NOME_GRUPO = { lakehouse: 'Lakehouse e arquivos', relacional: 'Bancos relacionais', nosql: 'Não relacionais' }
+const grupo = (c) => (c.categoria === 'destino' ? GRUPO_DESTINO[c.id] || 'outros' : c.categoria)
+const cats = computed(() => [...new Set(props.conectores.map(grupo))])
 const lista = computed(() => props.conectores.filter(c =>
-  (!categoria.value || c.categoria === categoria.value) &&
+  (!categoria.value || grupo(c) === categoria.value) &&
   (`${c.titulo} ${c.descricao}`).toLowerCase().includes(busca.value.toLowerCase())))
 </script>
 <template>
@@ -18,7 +27,7 @@ const lista = computed(() => props.conectores.filter(c =>
       <input v-model="busca" placeholder="Buscar conector…" class="busca" />
       <button class="btn btn-p" :class="{ ativo: !categoria }" @click="categoria = ''">Todos</button>
       <button v-for="c in cats" :key="c" class="btn btn-p" :class="{ ativo: categoria === c }" @click="categoria = c">
-        {{ CATEGORIAS[c] || c }}
+        {{ NOME_GRUPO[c] || CATEGORIAS[c] || (c === 'outros' ? 'Outros' : c) }}
       </button>
     </div>
     <div class="grade">
