@@ -65,7 +65,9 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.alvo }}
           cache-to: type=gha,mode=max,scope=${{ matrix.alvo }}
+      # A descrição precisa de token com Read, Write, Delete; se falhar, as imagens já foram publicadas.
       - name: Descrição no Docker Hub (README)
+        continue-on-error: true
         if: steps.hub.outputs.ok == 'true' && github.ref == 'refs/heads/main'
         uses: peter-evans/dockerhub-description@v4
         with:
