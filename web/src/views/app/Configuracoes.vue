@@ -1,4 +1,5 @@
 <script setup>
+import { buscarCep, validar, vMascara } from '../../mascaras.js'
 import { SITE_PRECOS } from '../../edicao.js'
 // Organização: dados para a nota fiscal, membros e papéis, plano e faturas.
 import { onMounted, ref } from 'vue'
@@ -38,10 +39,24 @@ async function carregar() {
 }
 onMounted(carregar)
 
+// CEP completo: preenche rua, bairro, cidade e UF (o que já estiver escrito fica)
+const buscandoCep = ref(false)
+async function preencherCep() {
+  if (!org.value?.endereco) return
+  buscandoCep.value = true
+  const e = await buscarCep(org.value.endereco.cep)
+  buscandoCep.value = false
+  if (!e) return
+  for (const k of ['logradouro', 'bairro', 'cidade', 'uf', 'codigo_ibge']) if (e[k] && !org.value.endereco[k]) org.value.endereco[k] = e[k]
+}
+
 async function salvarOrg() {
   erro.value = ''; ok.value = ''
   try {
     const { nome, documento, razao_social, inscricao_municipal, email_financeiro, telefone, endereco } = org.value
+    const invalido = validar([['cpfcnpj', documento, 'CNPJ ou CPF'], ['email', email_financeiro, 'E-mail do financeiro'],
+      ['telefone', telefone, 'Telefone'], ['cep', endereco?.cep, 'CEP'], ['uf', endereco?.uf, 'UF']])
+    if (invalido) { erro.value = invalido; return }
     await db.update('organizacoes', store.orgId, { nome, documento, razao_social, inscricao_municipal, email_financeiro, telefone, endereco })
     await carregarOrgs(); ok.value = 'Dados salvos.'
   } catch (e) { erro.value = e.message }
@@ -95,16 +110,16 @@ const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', curren
         <label class="campo"><span>Nome</span><input v-model="org.nome" required /></label>
         <h3 class="sub">Dados para a nota fiscal (NFS-e)</h3>
         <div class="grade-2">
-          <label class="campo"><span>CNPJ ou CPF</span><input v-model="org.documento" /></label>
+          <label class="campo"><span>CNPJ ou CPF</span><input v-model="org.documento" v-mascara="'cpfcnpj'" /></label>
           <label class="campo"><span>Razão social</span><input v-model="org.razao_social" /></label>
-          <label class="campo"><span>Inscrição municipal</span><input v-model="org.inscricao_municipal" /></label>
-          <label class="campo"><span>E-mail do financeiro</span><input v-model="org.email_financeiro" type="email" /></label>
-          <label class="campo"><span>Telefone</span><input v-model="org.telefone" /></label>
-          <label class="campo"><span>CEP</span><input v-model="org.endereco.cep" /></label>
+          <label class="campo"><span>Inscrição municipal</span><input v-model="org.inscricao_municipal" v-mascara="'inscricao'" /></label>
+          <label class="campo"><span>E-mail do financeiro</span><input v-model="org.email_financeiro" type="email" autocomplete="email" placeholder="financeiro@empresa.com.br" /></label>
+          <label class="campo"><span>Telefone</span><input v-model="org.telefone" v-mascara="'telefone'" /></label>
+          <label class="campo"><span>CEP <small v-if="buscandoCep" class="muted">buscando…</small></span><input v-model="org.endereco.cep" v-mascara="'cep'" @blur="preencherCep" /></label>
           <label class="campo"><span>Logradouro</span><input v-model="org.endereco.logradouro" /></label>
-          <label class="campo"><span>Número</span><input v-model="org.endereco.numero" /></label>
+          <label class="campo"><span>Número</span><input v-model="org.endereco.numero" v-mascara="'numero'" /></label>
           <label class="campo"><span>Bairro</span><input v-model="org.endereco.bairro" /></label>
-          <label class="campo"><span>Cidade / UF</span><span class="linha"><input v-model="org.endereco.cidade" /><input v-model="org.endereco.uf" maxlength="2" style="width:70px" /></span></label>
+          <label class="campo"><span>Cidade / UF</span><span class="linha"><input v-model="org.endereco.cidade" /><input v-model="org.endereco.uf" v-mascara="'uf'" style="width:70px" aria-label="UF" /></span></label>
         </div>
       </fieldset>
       <div v-if="store.podeGerir" class="linha"><span class="espaco" /><button class="btn btn-primario">Salvar</button></div>
