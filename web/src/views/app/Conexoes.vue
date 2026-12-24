@@ -6,6 +6,7 @@ import ConectorIcone from '../../components/ConectorIcone.vue'
 import StatusExecucao from '../../components/StatusExecucao.vue'
 import { db, fmt, AGENDAS } from '../../supabase.js'
 import { store } from '../../store.js'
+import { t as $t } from '../../i18n.js'
 
 const router = useRouter()
 const conexoes = ref([])
@@ -31,7 +32,7 @@ async function carregar() {
   } catch (e) { erro.value = e.message } finally { carregando.value = false }
 }
 const lista = computed(() => conexoes.value.filter(c => `${c.nome} ${c.fonte?.nome} ${c.destino?.nome}`.toLowerCase().includes(busca.value.toLowerCase())))
-const agendaTxt = (c) => AGENDAS.find(a => a.cron === c.agenda)?.label || c.agenda || 'Manual'
+const agendaTxt = (c) => AGENDAS.find(a => a.cron === c.agenda)?.label || c.agenda || $t('Manual')
 async function alternar(c) {
   try { const r = await db.update('conexoes', c.id, { ativa: !c.ativa }); c.ativa = r.ativa } catch (e) { erro.value = e.message }
 }
@@ -41,19 +42,19 @@ onUnmounted(() => clearInterval(timer))
 
 <template>
   <section>
-    <Cabecalho titulo="Conexões" subtitulo="Cada conexão leva os dados de uma fonte para um destino, no horário que você escolher.">
-      <router-link v-if="store.podeEditar" to="/app/conexoes/nova" class="btn btn-primario">+ Nova conexão</router-link>
+    <Cabecalho :titulo="$t('Conexões')" :subtitulo="$t('Cada conexão leva os dados de uma fonte para um destino, no horário que você escolher.')">
+      <router-link v-if="store.podeEditar" to="/app/conexoes/nova" class="btn btn-primario">{{ $t('+ Nova conexão') }}</router-link>
     </Cabecalho>
     <p v-if="erro" class="alerta">{{ erro }}</p>
     <div v-if="!carregando && !conexoes.length" class="cartao vazio">
-      <h3>Nenhuma conexão ainda</h3>
-      <p>Comece ligando uma fonte (banco, planilha, API, ERP ou dado público) a um destino.</p>
-      <p style="margin-top:16px"><router-link v-if="store.podeEditar" to="/app/conexoes/nova" class="btn btn-primario">Criar a primeira conexão</router-link></p>
+      <h3>{{ $t('Nenhuma conexão ainda') }}</h3>
+      <p>{{ $t('Comece ligando uma fonte (banco, planilha, API, ERP ou dado público) a um destino.') }}</p>
+      <p style="margin-top:16px"><router-link v-if="store.podeEditar" to="/app/conexoes/nova" class="btn btn-primario">{{ $t('Criar a primeira conexão') }}</router-link></p>
     </div>
     <div v-else-if="conexoes.length" class="cartao">
-      <div class="linha topo"><input v-model="busca" placeholder="Buscar conexão…" style="max-width:300px" /></div>
+      <div class="linha topo"><input v-model="busca" :placeholder="$t('Buscar conexão…')" style="max-width:300px" /></div>
       <table class="tabela">
-        <thead><tr><th>Nome</th><th>Fonte</th><th>Destino</th><th>Frequência</th><th>Última sincronização</th><th>Ativa</th></tr></thead>
+        <thead><tr><th>{{ $t('Nome') }}</th><th>{{ $t('Fonte') }}</th><th>{{ $t('Destino') }}</th><th>{{ $t('Frequência') }}</th><th>{{ $t('Última sincronização') }}</th><th>{{ $t('Ativa') }}</th></tr></thead>
         <tbody>
           <tr v-for="c in lista" :key="c.id" class="clicavel" @click="router.push(`/app/conexoes/${c.id}`)">
             <td><strong>{{ c.nome }}</strong></td>

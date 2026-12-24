@@ -10,6 +10,7 @@ import { db, fmt, supabase, AGENDAS } from '../../supabase.js'
 import { mensagemCliente } from '../../execucao.js'
 import { nomePapel, store } from '../../store.js'
 import { SITE_PRECOS } from '../../edicao.js'
+import { t as $t, LOCALE } from '../../i18n.js'
 
 const router = useRouter()
 const DIAS = 14
@@ -82,7 +83,7 @@ const frescorDe = computed(() => {
 })
 const horas = (v) => (Date.now() - new Date(v)) / 3600000
 const nivelFrescor = (f) => (!f?.pior ? '' : horas(f.pior.dado_mais_recente) <= 24 ? 'ok' : horas(f.pior.dado_mais_recente) <= 72 ? 'aviso' : 'erro')
-const tituloFrescor = (f) => f?.streams.map(s => `${s.stream}: ${s.dado_mais_recente ? fmt.data(s.dado_mais_recente) + ' (' + s.coluna + ')' : 'sem coluna de data · lido ' + fmt.relativo(s.lido_em)}`).join('\n')
+const tituloFrescor = (f) => f?.streams.map(s => `${s.stream}: ${s.dado_mais_recente ? fmt.data(s.dado_mais_recente) + ' (' + s.coluna + ')' : $t('sem coluna de data · lido ') + fmt.relativo(s.lido_em)}`).join('\n')
 const desatualizadas = computed(() => conexoes.value.filter(c => c.ativa && nivelFrescor(frescorDe.value[c.id]) === 'erro'))
 
 // Gráfico: execuções por dia (ok e falha)
@@ -99,7 +100,7 @@ const porDia = computed(() => {
   }
   const max = Math.max(1, ...dias.map(x => x.ok + x.falhou))
   return dias.map(x => ({ ...x, hOk: (x.ok / max) * 100, hFalha: (x.falhou / max) * 100,
-    rot: x.d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) }))
+    rot: x.d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' }) }))
 })
 
 // Tabela de saúde: falhas primeiro, depois sem execução, depois o resto
@@ -119,23 +120,23 @@ function cronTexto(cron) {
   const [mi, h, dm, me, ds] = p
   const hora = (hh, mm) => `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
   if (dm !== '*' || me !== '*') return cron
-  if (/^\*\/\d+$/.test(mi) && h === '*' && ds === '*') return `A cada ${mi.slice(2)} min`
-  if (/^\d+$/.test(mi) && h === '*' && ds === '*') return 'A cada hora'
-  if (/^\d+$/.test(mi) && /^\*\/\d+$/.test(h) && ds === '*') return `A cada ${h.slice(2)} horas`
+  if (/^\*\/\d+$/.test(mi) && h === '*' && ds === '*') return $t('A cada {v0} min', { v0: (mi.slice(2)) })
+  if (/^\d+$/.test(mi) && h === '*' && ds === '*') return $t('A cada hora')
+  if (/^\d+$/.test(mi) && /^\*\/\d+$/.test(h) && ds === '*') return $t('A cada {v0} horas', { v0: (h.slice(2)) })
   if (/^\d+$/.test(mi) && /^\d+$/.test(h)) {
-    if (ds === '*') return `Todo dia às ${hora(h, mi)}`
-    if (ds === '1-5') return `Dias úteis às ${hora(h, mi)}`
+    if (ds === '*') return $t('Todo dia às {v0}', { v0: (hora(h, mi)) })
+    if (ds === '1-5') return $t('Dias úteis às {v0}', { v0: (hora(h, mi)) })
     const DIAS_S = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-    if (/^[0-6]$/.test(ds)) return `Toda ${DIAS_S[ds]} às ${hora(h, mi)}`
+    if (/^[0-6]$/.test(ds)) return $t('Toda {v0} às {v1}', { v0: (DIAS_S[ds]), v1: (hora(h, mi)) })
   }
   return cron
 }
-const agendaTxt = (c) => AGENDAS.find(a => a.cron === c.agenda)?.label || (c.agenda ? cronTexto(c.agenda) : 'Manual')
+const agendaTxt = (c) => AGENDAS.find(a => a.cron === c.agenda)?.label || (c.agenda ? cronTexto(c.agenda) : $t('Manual'))
 const daqui = (v) => {
   const s = Math.round((new Date(v) - Date.now()) / 1000)
   if (s <= 60) return 'agora'
-  if (s < 3600) return `em ${Math.round(s / 60)} min`
-  if (s < 86400) return `em ${Math.round(s / 3600)} h`
+  if (s < 3600) return $t('em {v0} min', { v0: (Math.round(s / 60)) })
+  if (s < 86400) return $t('em {v0} h', { v0: (Math.round(s / 3600)) })
   return fmt.data(v)
 }
 const papeis = computed(() => {
@@ -149,80 +150,80 @@ const ir = (p) => router.push(p)
 
 <template>
   <section class="painel">
-    <Cabecalho titulo="Painel" :subtitulo="`Tudo de ${store.org?.nome || 'sua organização'} numa tela. Atualiza sozinho a cada 15 segundos${atualizado ? ' · ' + atualizado.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}.`">
-      <router-link v-if="store.podeEditar" to="/app/conexoes/nova" class="btn btn-primario">+ Nova conexão</router-link>
+    <Cabecalho :titulo="$t('Painel')" :subtitulo="$t('Tudo de {v0} numa tela. Atualiza sozinho a cada 15 segundos{v1}.', { v0: (store.org?.nome || $t('sua organização')), v1: (atualizado ? ' · ' + atualizado.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '') })">
+      <router-link v-if="store.podeEditar" to="/app/conexoes/nova" class="btn btn-primario">{{ $t('+ Nova conexão') }}</router-link>
     </Cabecalho>
     <p v-if="erro" class="alerta">{{ erro }}</p>
 
     <!-- Atenção -->
     <div v-if="comFalha.length || recursosComErro.length || desatualizadas.length" class="cartao atencao">
-      <strong>Precisa de atenção</strong>
+      <strong>{{ $t('Precisa de atenção') }}</strong>
       <ul>
         <li v-for="c in comFalha" :key="c.id"><router-link :to="`/app/conexoes/${c.id}`">{{ c.nome }}</router-link>
-          <span class="muted">falhou {{ fmt.relativo(ultima[c.id].criada_em) }}</span></li>
+          <span class="muted">{{ $t('falhou {p0}', { p0: (fmt.relativo(ultima[c.id].criada_em)) }) }}</span></li>
         <li v-for="c in desatualizadas" :key="'d' + c.id"><router-link :to="`/app/conexoes/${c.id}`">{{ c.nome }}</router-link>
-          <span class="muted">dado mais recente da fonte é de {{ fmt.relativo(frescorDe[c.id].pior.dado_mais_recente) }} ({{ frescorDe[c.id].pior.stream }})</span></li>
+          <span class="muted">{{ $t('dado mais recente da fonte é de {p0} ({p1})', { p0: (fmt.relativo(frescorDe[c.id].pior.dado_mais_recente)), p1: (frescorDe[c.id].pior.stream) }) }}</span></li>
         <li v-for="r in recursosComErro" :key="r.tipo + r.id"><router-link :to="r.link">{{ r.nome }}</router-link>
-          <span class="muted">{{ r.tipo === 'fonte' ? 'fonte' : 'destino' }} sem acesso no último teste</span></li>
+          <span class="muted">{{ r.tipo === 'fonte' ? $t('fonte sem acesso no último teste') : $t('destino sem acesso no último teste') }}</span></li>
       </ul>
     </div>
 
     <!-- Números -->
     <div class="kpis">
       <div class="cartao kpi clicavel" @click="ir('/app/conexoes')">
-        <span>Conexões ativas</span><strong>{{ ativas }}<small> / {{ conexoes.length }}</small></strong>
-        <small v-if="plano?.limite_conexoes" class="muted">limite {{ plano.limite_conexoes }}</small>
+        <span>{{ $t('Conexões ativas') }}</span><strong>{{ ativas }}<small> / {{ conexoes.length }}</small></strong>
+        <small v-if="plano?.limite_conexoes" class="muted">{{ $t('limite {p0}', { p0: (plano.limite_conexoes) }) }}</small>
         <div v-if="plano?.limite_conexoes" class="barra"><i :style="{ width: pct(conexoes.length, plano.limite_conexoes) + '%' }" /></div>
       </div>
       <div class="cartao kpi">
-        <span>Execuções hoje</span><strong>{{ hoje.length }}</strong>
-        <small><b class="t-ok">{{ hoje.filter(e => e.status === 'ok').length }} ok</b> · <b class="t-erro">{{ hoje.filter(e => e.status === 'falhou').length }} falhas</b> · {{ rodando.length }} agora</small>
+        <span>{{ $t('Execuções hoje') }}</span><strong>{{ hoje.length }}</strong>
+        <small><b class="t-ok">{{ hoje.filter(e => e.status === 'ok').length }} ok</b> · <b class="t-erro">{{ $t('{p0} falhas', { p0: (hoje.filter(e => e.status === 'falhou').length) }) }}</b> {{ $t('· {p0} agora', { p0: (rodando.length) }) }}</small>
       </div>
       <div class="cartao kpi">
-        <span>Sucesso em 7 dias</span><strong :class="{ 't-erro': sucesso7 !== null && sucesso7 < 90 }">{{ sucesso7 === null ? '—' : sucesso7 + '%' }}</strong>
-        <small class="muted">{{ semana.length }} execuções</small>
+        <span>{{ $t('Sucesso em 7 dias') }}</span><strong :class="{ 't-erro': sucesso7 !== null && sucesso7 < 90 }">{{ sucesso7 === null ? '—' : sucesso7 + '%' }}</strong>
+        <small class="muted">{{ $t('{p0} execuções', { p0: (semana.length) }) }}</small>
       </div>
       <div class="cartao kpi">
-        <span>Linhas no mês</span><strong>{{ fmt.num(linhasMes) }}</strong>
-        <small class="muted">sincronizadas com sucesso</small>
+        <span>{{ $t('Linhas no mês') }}</span><strong>{{ fmt.num(linhasMes) }}</strong>
+        <small class="muted">{{ $t('sincronizadas com sucesso') }}</small>
       </div>
       <div v-if="creditos" class="cartao kpi clicavel" @click="ir('/app/creditos')">
-        <span>Créditos</span><strong>{{ fmt.num(creditos.saldo) }}</strong>
-        <small class="muted">{{ fmt.num(creditos.consumo_mes) }} usados no mês · renova {{ new Date(creditos.renova_em + 'T12:00').toLocaleDateString('pt-BR') }}</small>
+        <span>{{ $t('Créditos') }}</span><strong>{{ fmt.num(creditos.saldo) }}</strong>
+        <small class="muted">{{ $t('{p0} usados no mês · renova {p1}', { p0: (fmt.num(creditos.consumo_mes)), p1: (new Date(creditos.renova_em + 'T12:00').toLocaleDateString(LOCALE)) }) }}</small>
       </div>
       <div class="cartao kpi clicavel" @click="ir('/app/configuracoes')">
-        <span>Usuários</span><strong>{{ membros.length }}<small v-if="plano?.limite_usuarios"> / {{ plano.limite_usuarios }}</small></strong>
+        <span>{{ $t('Usuários') }}</span><strong>{{ membros.length }}<small v-if="plano?.limite_usuarios"> / {{ plano.limite_usuarios }}</small></strong>
         <small class="muted">{{ papeis || '—' }}</small>
         <div v-if="plano?.limite_usuarios" class="barra"><i :style="{ width: pct(membros.length, plano.limite_usuarios) + '%' }" /></div>
       </div>
     </div>
     <p v-if="plano?.limite_usuarios && (membros.length >= plano.limite_usuarios || conexoes.length >= (plano.limite_conexoes || Infinity))" class="muted limite">
-      Você chegou ao limite {{ store.nuvem ? 'do plano' : 'da versão Community' }}. Para mais usuários, conexões ou várias equipes,
-      <a :href="SITE_PRECOS" target="_blank" rel="noopener">veja os planos</a>.</p>
+      {{ $t('Você chegou ao limite {p0}. Para mais usuários, conexões ou várias equipes,', { p0: (store.nuvem ? $t('do plano') : $t('da versão Community')) }) }}
+      <a :href="SITE_PRECOS" target="_blank" rel="noopener">{{ $t('veja os planos') }}</a>.</p>
 
     <!-- Gráfico + agora -->
     <div class="grade-2">
       <div class="cartao bloco">
-        <h3>Execuções nos últimos {{ DIAS }} dias</h3>
-        <div class="grafico" role="img" :aria-label="`Execuções por dia nos últimos ${DIAS} dias`">
+        <h3>{{ $t('Execuções nos últimos {p0} dias', { p0: (DIAS) }) }}</h3>
+        <div class="grafico" role="img" :aria-label="$t('Execuções por dia nos últimos {v0} dias', { v0: (DIAS) })">
           <div v-for="d in porDia" :key="d.chave" class="col" :title="`${d.rot}: ${d.ok} ok, ${d.falhou} falhas`">
             <div class="pilha"><i class="f" :style="{ height: d.hFalha + '%' }" /><i class="o" :style="{ height: d.hOk + '%' }" /></div>
-            <small>{{ d.rot.slice(0, 2) }}</small>
+            <small>{{ d.d.getDate() }}</small>
           </div>
         </div>
-        <p class="legenda"><span><i class="o" /> Concluídas</span><span><i class="f" /> Falhas</span></p>
+        <p class="legenda"><span><i class="o" /> {{ $t('Concluídas') }}</span><span><i class="f" /> {{ $t('Falhas') }}</span></p>
       </div>
       <div class="cartao bloco">
-        <h3>Agora</h3>
-        <p v-if="!rodando.length" class="muted">Nada rodando no momento.</p>
+        <h3>{{ $t('Agora') }}</h3>
+        <p v-if="!rodando.length" class="muted">{{ $t('Nada rodando no momento.') }}</p>
         <ul class="lista">
           <li v-for="e in rodando" :key="e.id" class="clicavel" @click="ir(`/app/conexoes/${e.conexao_id}`)">
-            <strong>{{ nomeConexao[e.conexao_id] || 'Conexão' }}</strong>
+            <strong>{{ nomeConexao[e.conexao_id] || $t('Conexão') }}</strong>
             <span class="linha"><StatusExecucao :execucao="e" /><small class="muted">{{ fmt.relativo(e.iniciada_em || e.criada_em) }}</small></span>
           </li>
         </ul>
-        <h3 class="sub">Próximas execuções</h3>
-        <p v-if="!proximas.length" class="muted">Nenhuma conexão agendada.</p>
+        <h3 class="sub">{{ $t('Próximas execuções') }}</h3>
+        <p v-if="!proximas.length" class="muted">{{ $t('Nenhuma conexão agendada.') }}</p>
         <ul class="lista">
           <li v-for="c in proximas" :key="c.id" class="clicavel" @click="ir(`/app/conexoes/${c.id}`)">
             <strong>{{ c.nome }}</strong><small class="muted">{{ c.proxima_execucao ? daqui(c.proxima_execucao) + ' · ' : '' }}{{ agendaTxt(c) }}</small>
@@ -233,20 +234,20 @@ const ir = (p) => router.push(p)
 
     <!-- Saúde das conexões -->
     <div class="cartao">
-      <div class="cab-bloco"><h3>Saúde das conexões</h3><router-link to="/app/conexoes" class="muted">Ver todas →</router-link></div>
-      <p v-if="!carregando && !conexoes.length" class="muted vazio-in">Nenhuma conexão ainda.
-        <router-link v-if="store.podeEditar" to="/app/conexoes/nova">Criar a primeira</router-link></p>
+      <div class="cab-bloco"><h3>{{ $t('Saúde das conexões') }}</h3><router-link to="/app/conexoes" class="muted">{{ $t('Ver todas →') }}</router-link></div>
+      <p v-if="!carregando && !conexoes.length" class="muted vazio-in">{{ $t('Nenhuma conexão ainda.') }}
+        <router-link v-if="store.podeEditar" to="/app/conexoes/nova">{{ $t('Criar a primeira') }}</router-link></p>
       <div v-else class="rolagem"><table class="tabela">
-        <thead><tr><th>Conexão</th><th>Fonte → destino</th><th>Última execução</th><th title="Data do registro mais recente que veio da fonte">Frescor</th><th>Linhas</th><th>Duração</th><th>Frequência</th></tr></thead>
+        <thead><tr><th>{{ $t('Conexão') }}</th><th>{{ $t('Fonte → destino') }}</th><th>{{ $t('Última execução') }}</th><th :title="$t('Data do registro mais recente que veio da fonte')">{{ $t('Frescor') }}</th><th>{{ $t('Linhas') }}</th><th>{{ $t('Duração') }}</th><th>{{ $t('Frequência') }}</th></tr></thead>
         <tbody>
           <tr v-for="c in saude" :key="c.id" class="clicavel" :class="{ inativa: !c.ativa }" @click="ir(`/app/conexoes/${c.id}`)">
-            <td><strong>{{ c.nome }}</strong><small v-if="!c.ativa" class="muted"> · pausada</small></td>
+            <td><strong>{{ c.nome }}</strong><small v-if="!c.ativa" class="muted"> {{ $t('· pausada') }}</small></td>
             <td><span class="linha"><ConectorIcone :titulo="conectores[c.fonte?.conector]?.titulo" :categoria="conectores[c.fonte?.conector]?.categoria" :tamanho="20" />{{ c.fonte?.nome }}
               <span class="muted">→</span><ConectorIcone :titulo="conectores[c.destino?.conector]?.titulo" categoria="destino" :tamanho="20" />{{ c.destino?.nome }}</span></td>
-            <td><span class="linha"><StatusExecucao :status="ultima[c.id]?.status || (c.ativa ? 'pendente' : '')" /><small class="muted">{{ ultima[c.id] ? fmt.relativo(ultima[c.id].criada_em) : 'ainda não rodou' }}</small></span></td>
+            <td><span class="linha"><StatusExecucao :status="ultima[c.id]?.status || (c.ativa ? 'pendente' : '')" /><small class="muted">{{ ultima[c.id] ? fmt.relativo(ultima[c.id].criada_em) : $t('ainda não rodou') }}</small></span></td>
             <td :title="tituloFrescor(frescorDe[c.id])">
               <span v-if="frescorDe[c.id]?.pior" class="linha"><span class="ponto" :class="nivelFrescor(frescorDe[c.id])" />{{ fmt.relativo(frescorDe[c.id].pior.dado_mais_recente) }}</span>
-              <small v-else-if="frescorDe[c.id]" class="muted">sem data na fonte</small>
+              <small v-else-if="frescorDe[c.id]" class="muted">{{ $t('sem data na fonte') }}</small>
               <span v-else class="muted">—</span>
             </td>
             <td>{{ ultima[c.id] ? fmt.num(ultima[c.id].linhas) : '—' }}</td>
@@ -260,29 +261,29 @@ const ir = (p) => router.push(p)
     <!-- Falhas, fontes/destinos -->
     <div class="grade-2">
       <div class="cartao bloco">
-        <h3>Falhas recentes</h3>
-        <p v-if="!falhasRecentes.length" class="muted">Nenhuma falha nos últimos {{ DIAS }} dias.</p>
+        <h3>{{ $t('Falhas recentes') }}</h3>
+        <p v-if="!falhasRecentes.length" class="muted">{{ $t('Nenhuma falha nos últimos {p0} dias.', { p0: (DIAS) }) }}</p>
         <ul class="lista">
           <li v-for="e in falhasRecentes" :key="e.id" class="clicavel falha" @click="ir(`/app/conexoes/${e.conexao_id}`)">
-            <span class="linha"><strong>{{ nomeConexao[e.conexao_id] || 'Conexão' }}</strong><small class="muted">{{ fmt.data(e.criada_em) }}</small></span>
-            <small class="muted">{{ store.superAdmin || !store.nuvem ? (e.erro || 'sem detalhe').slice(0, 160) : mensagemCliente(e.erro) }}</small>
+            <span class="linha"><strong>{{ nomeConexao[e.conexao_id] || $t('Conexão') }}</strong><small class="muted">{{ fmt.data(e.criada_em) }}</small></span>
+            <small class="muted">{{ store.superAdmin || !store.nuvem ? (e.erro || $t('sem detalhe')).slice(0, 160) : mensagemCliente(e.erro) }}</small>
           </li>
         </ul>
       </div>
       <div class="cartao bloco">
-        <div class="cab-bloco"><h3>Fontes e destinos</h3>
-          <span class="muted">{{ fontes.length }} {{ fontes.length === 1 ? 'fonte' : 'fontes' }} · {{ destinos.length }} {{ destinos.length === 1 ? 'destino' : 'destinos' }}</span></div>
+        <div class="cab-bloco"><h3>{{ $t('Fontes e destinos') }}</h3>
+          <span class="muted">{{ fontes.length === 1 ? $t('1 fonte') : $t('{n} fontes', { n: fontes.length }) }} · {{ destinos.length === 1 ? $t('1 destino') : $t('{n} destinos', { n: destinos.length }) }}</span></div>
         <ul class="lista">
           <li v-for="f in fontes.slice(0, 6)" :key="'f' + f.id" class="clicavel" @click="ir(`/app/fontes/${f.id}`)">
             <span class="linha"><ConectorIcone :titulo="conectores[f.conector]?.titulo" :categoria="conectores[f.conector]?.categoria" :tamanho="20" /><strong>{{ f.nome }}</strong></span>
-            <small :class="f.ultimo_teste_ok === false ? 't-erro' : 'muted'">{{ f.ultimo_teste_ok === false ? 'sem acesso' : f.ultimo_teste_ok ? 'acesso ok' : 'não testada' }} · fonte</small>
+            <small :class="f.ultimo_teste_ok === false ? 't-erro' : 'muted'">{{ $t('{p0} · fonte', { p0: (f.ultimo_teste_ok === false ? $t('sem acesso') : f.ultimo_teste_ok ? $t('acesso ok') : $t('não testada')) }) }}</small>
           </li>
           <li v-for="d in destinos.slice(0, 6)" :key="'d' + d.id" class="clicavel" @click="ir(`/app/destinos/${d.id}`)">
             <span class="linha"><ConectorIcone :titulo="conectores[d.conector]?.titulo" categoria="destino" :tamanho="20" /><strong>{{ d.nome }}</strong></span>
-            <small :class="d.ultimo_teste_ok === false ? 't-erro' : 'muted'">{{ d.ultimo_teste_ok === false ? 'sem acesso' : d.ultimo_teste_ok ? 'acesso ok' : 'não testado' }} · destino</small>
+            <small :class="d.ultimo_teste_ok === false ? 't-erro' : 'muted'">{{ $t('{p0} · destino', { p0: (d.ultimo_teste_ok === false ? $t('sem acesso') : d.ultimo_teste_ok ? $t('acesso ok') : $t('não testado')) }) }}</small>
           </li>
         </ul>
-        <p v-if="semRodar.length" class="muted aviso-in">{{ semRodar.length }} conexão(ões) ativa(s) ainda sem nenhuma execução.</p>
+        <p v-if="semRodar.length" class="muted aviso-in">{{ $t('{p0} conexão(ões) ativa(s) ainda sem nenhuma execução.', { p0: (semRodar.length) }) }}</p>
       </div>
     </div>
   </section>

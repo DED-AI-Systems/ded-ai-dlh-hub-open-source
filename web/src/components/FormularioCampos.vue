@@ -1,6 +1,7 @@
 <script setup>
 // Monta o formulário a partir dos campos do conector (catálogo publicado pelo worker).
 import { computed, ref } from 'vue'
+import { t as $t } from '../i18n.js'
 const props = defineProps({ campos: { type: Array, default: () => [] }, modelValue: Object, avancados: { type: Boolean, default: true },
   preenchidos: { type: Array, default: () => [] } })
 const emit = defineEmits(['update:modelValue'])
@@ -14,24 +15,24 @@ function tipoInput(c) { return { password: 'password', number: 'number', url: 'u
   <div>
     <template v-for="grupo in [basicos, mostrarAvancados ? extras : []]">
       <label v-for="c in grupo" :key="c.name" class="campo">
-        <span>{{ c.label }}<em v-if="!c.required" class="opc"> (opcional)</em></span>
+        <span>{{ $t(c.label) }}<em v-if="!c.required" class="opc"> {{ $t('(opcional)') }}</em></span>
         <select v-if="c.type === 'select'" :value="modelValue[c.name] ?? c.default ?? ''" @change="set(c.name, $event.target.value)">
           <option v-for="o in c.options" :key="o" :value="o">{{ o }}</option>
         </select>
         <label v-else-if="c.type === 'boolean'" class="linha">
           <input type="checkbox" :checked="modelValue[c.name] ?? c.default ?? false" @change="set(c.name, $event.target.checked)" />
-          <small>{{ c.help || 'Ativar' }}</small>
+          <small>{{ c.help ? $t(c.help) : $t('Ativar') }}</small>
         </label>
-        <textarea v-else-if="c.type === 'textarea'" :value="modelValue[c.name] ?? ''" :placeholder="c.placeholder"
+        <textarea v-else-if="c.type === 'textarea'" :value="modelValue[c.name] ?? ''" :placeholder="$t(c.placeholder)"
           @input="set(c.name, $event.target.value)" />
         <input v-else :type="tipoInput(c)" :value="modelValue[c.name] ?? ''" autocomplete="off"
-          :placeholder="c.secret && preenchidos.includes(c.name) ? '•••••••• (guardado; digite para trocar)' : (c.placeholder || (c.default != null ? String(c.default) : ''))"
+          :placeholder="c.secret && preenchidos.includes(c.name) ? $t('•••••••• (guardado; digite para trocar)') : ($t(c.placeholder) || (c.default != null ? String(c.default) : ''))"
           @input="set(c.name, c.type === 'number' ? Number($event.target.value) : $event.target.value)" />
-        <small v-if="c.help && c.type !== 'boolean'">{{ c.help }}</small>
+        <small v-if="c.help && c.type !== 'boolean'">{{ $t(c.help) }}</small>
       </label>
     </template>
     <button v-if="extras.length" type="button" class="btn-link btn" @click="mostrarAvancados = !mostrarAvancados">
-      {{ mostrarAvancados ? 'Ocultar opções avançadas' : `Opções avançadas (${extras.length})` }}
+      {{ mostrarAvancados ? $t('Ocultar opções avançadas') : $t('Opções avançadas ({v0})', { v0: (extras.length) }) }}
     </button>
   </div>
 </template>

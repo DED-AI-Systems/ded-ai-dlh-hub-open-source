@@ -4,6 +4,7 @@ import { onMounted, ref } from 'vue'
 import Cabecalho from '../../components/Cabecalho.vue'
 import { db, fmt } from '../../supabase.js'
 import { carregarOrgs } from '../../store.js'
+import { t as $t, LOCALE } from '../../i18n.js'
 
 const orgs = ref([])
 const planos = ref([])
@@ -28,14 +29,14 @@ async function criar() {
   erro.value = ''; ok.value = ''; ocupado.value = true
   try {
     const o = await db.insert('organizacoes', { nome: nova.value.nome, plano_id: nova.value.plano_id })
-    ok.value = `Organização ${o.nome} criada.`
+    ok.value = $t('Organização {v0} criada.', { v0: (o.nome) })
     if (nova.value.admin_email) {
       // O e-mail do convite sai pelo worker: aqui só entra na fila, sem esperar.
       try {
         await db.rpc('convidar', { p_organizacao: o.id, p_email: nova.value.admin_email, p_papel: 'admin', p_nome: nova.value.admin_nome })
-        ok.value += ` O convite para ${nova.value.admin_email} sai assim que o serviço de sincronização estiver ligado.`
+        ok.value += $t(' O convite para {v0} sai assim que o serviço de sincronização estiver ligado.', { v0: (nova.value.admin_email) })
       } catch (e) {
-        erro.value = `Organização criada, mas o convite não foi aceito: ${e.message}`
+        erro.value = $t('Organização criada, mas o convite não foi aceito: {v0}', { v0: (e.message) })
       }
     }
     nova.value = { nome: '', plano_id: 'teste', admin_email: '', admin_nome: '' }
@@ -51,7 +52,7 @@ async function salvar() {
   try {
     const e = editando.value
     await db.update('organizacoes', e.id, { plano_id: e.plano_id, status: e.status, teste_ate: e.teste_ate, recursos: JSON.parse(e.recursos_txt || '{}'), observacoes: e.observacoes })
-    ok.value = 'Organização atualizada.'; editando.value = null
+    ok.value = $t('Organização atualizada.'); editando.value = null
     await Promise.all([carregar(), carregarOrgs()])
   } catch (e) { erro.value = e.message }
 }
@@ -70,27 +71,27 @@ const CLS = { ativa: 'ok', teste: 'aviso', suspensa: 'erro', cancelada: '' }
 
 <template>
   <section>
-    <Cabecalho titulo="Organizações" subtitulo="Clientes do Hub: plano, situação e cobrança." />
+    <Cabecalho :titulo="$t('Organizações')" :subtitulo="$t('Clientes do Hub: plano, situação e cobrança.')" />
     <p v-if="erro" class="alerta">{{ erro }}</p>
     <p v-if="ok" class="alerta ok">{{ ok }}</p>
 
     <form class="cartao cartao-in nova" @submit.prevent="criar">
-      <label class="campo"><span>Nova organização</span><input v-model="nova.nome" required placeholder="Nome do cliente" /></label>
-      <label class="campo"><span>Plano</span><select v-model="nova.plano_id"><option v-for="p in planos" :key="p.id" :value="p.id">{{ p.nome }}</option></select></label>
-      <label class="campo"><span>E-mail do admin</span><input v-model="nova.admin_email" type="email" placeholder="opcional" /></label>
-      <label class="campo"><span>Nome do admin</span><input v-model="nova.admin_nome" /></label>
-      <button class="btn btn-primario" :disabled="ocupado">{{ ocupado ? 'Criando…' : 'Criar' }}</button>
+      <label class="campo"><span>{{ $t('Nova organização') }}</span><input v-model="nova.nome" required :placeholder="$t('Nome do cliente')" /></label>
+      <label class="campo"><span>{{ $t('Plano') }}</span><select v-model="nova.plano_id"><option v-for="p in planos" :key="p.id" :value="p.id">{{ p.nome }}</option></select></label>
+      <label class="campo"><span>{{ $t('E-mail do admin') }}</span><input v-model="nova.admin_email" type="email" :placeholder="$t('opcional')" /></label>
+      <label class="campo"><span>{{ $t('Nome do admin') }}</span><input v-model="nova.admin_nome" /></label>
+      <button class="btn btn-primario" :disabled="ocupado">{{ ocupado ? $t('Criando…') : $t('Criar') }}</button>
     </form>
 
     <div class="cartao">
       <table class="tabela">
-        <thead><tr><th>Organização</th><th>Plano</th><th>Situação</th><th>Membros</th><th>Conexões</th><th>Desde</th></tr></thead>
+        <thead><tr><th>{{ $t('Organização') }}</th><th>{{ $t('Plano') }}</th><th>{{ $t('Situação') }}</th><th>{{ $t('Membros') }}</th><th>{{ $t('Conexões') }}</th><th>{{ $t('Desde') }}</th></tr></thead>
         <tbody>
           <tr v-for="o in orgs" :key="o.id" class="clicavel" @click="abrir(o)">
             <td><strong>{{ o.nome }}</strong><small class="muted" style="display:block">{{ o.documento }}</small></td>
             <td>{{ planos.find(p => p.id === o.plano_id)?.nome }}</td>
             <td><span class="selo" :class="CLS[o.status]">{{ o.status }}</span>
-              <small v-if="o.status === 'teste'" class="muted"> até {{ new Date(o.teste_ate + 'T12:00').toLocaleDateString('pt-BR') }}</small></td>
+              <small v-if="o.status === 'teste'" class="muted"> {{ $t('até {p0}', { p0: (new Date(o.teste_ate + 'T12:00').toLocaleDateString(LOCALE)) }) }}</small></td>
             <td>{{ o.membros.length }}</td><td>{{ o.conexoes.length }}</td><td class="muted">{{ fmt.data(o.criada_em) }}</td>
           </tr>
         </tbody>
@@ -99,31 +100,31 @@ const CLS = { ativa: 'ok', teste: 'aviso', suspensa: 'erro', cancelada: '' }
 
     <div v-if="editando" class="painel" @click.self="editando = null">
       <div class="cartao cartao-in janela">
-        <div class="linha"><h3>{{ editando.nome }}</h3><span class="espaco" /><button class="btn btn-p" @click="editando = null">Fechar</button></div>
+        <div class="linha"><h3>{{ editando.nome }}</h3><span class="espaco" /><button class="btn btn-p" @click="editando = null">{{ $t('Fechar') }}</button></div>
         <div class="grade-2" style="margin-top:14px">
-          <label class="campo"><span>Plano</span><select v-model="editando.plano_id"><option v-for="p in planos" :key="p.id" :value="p.id">{{ p.nome }}</option></select></label>
-          <label class="campo"><span>Situação</span><select v-model="editando.status"><option v-for="s in ['teste', 'ativa', 'suspensa', 'cancelada']" :key="s">{{ s }}</option></select></label>
-          <label class="campo"><span>Teste até</span><input v-model="editando.teste_ate" type="date" /></label>
-          <label class="campo"><span>Observações internas</span><input v-model="editando.observacoes" /></label>
+          <label class="campo"><span>{{ $t('Plano') }}</span><select v-model="editando.plano_id"><option v-for="p in planos" :key="p.id" :value="p.id">{{ p.nome }}</option></select></label>
+          <label class="campo"><span>{{ $t('Situação') }}</span><select v-model="editando.status"><option v-for="s in ['teste', 'ativa', 'suspensa', 'cancelada']" :key="s">{{ s }}</option></select></label>
+          <label class="campo"><span>{{ $t('Teste até') }}</span><input v-model="editando.teste_ate" type="date" /></label>
+          <label class="campo"><span>{{ $t('Observações internas') }}</span><input v-model="editando.observacoes" /></label>
         </div>
-        <label class="campo"><span>Liberações (sobrepõem o plano)</span><textarea v-model="editando.recursos_txt" class="mono" rows="4" />
-          <small>Ex.: {"construtor_ia": true, "limite_conexoes": 50}</small></label>
-        <div class="linha"><span class="espaco" /><button class="btn btn-primario" @click="salvar">Salvar</button></div>
+        <label class="campo"><span>{{ $t('Liberações (sobrepõem o plano)') }}</span><textarea v-model="editando.recursos_txt" class="mono" rows="4" />
+          <small>{{ $t('Ex.: {"construtor_ia": true, "limite_conexoes": 50}') }}</small></label>
+        <div class="linha"><span class="espaco" /><button class="btn btn-primario" @click="salvar">{{ $t('Salvar') }}</button></div>
 
-        <h3 style="margin:22px 0 10px">Faturas</h3>
+        <h3 style="margin:22px 0 10px">{{ $t('Faturas') }}</h3>
         <form class="fat" @submit.prevent="lancarFatura">
-          <input v-model="fatura.descricao" placeholder="Descrição" required />
-          <input v-model="fatura.valor" type="number" step="0.01" placeholder="Valor" required />
-          <input v-model="fatura.competencia" type="date" title="Competência" required />
-          <input v-model="fatura.vencimento" type="date" title="Vencimento" required />
-          <button class="btn">Lançar</button>
+          <input v-model="fatura.descricao" :placeholder="$t('Descrição')" required />
+          <input v-model="fatura.valor" type="number" step="0.01" :placeholder="$t('Valor')" required />
+          <input v-model="fatura.competencia" type="date" :title="$t('Competência')" required />
+          <input v-model="fatura.vencimento" type="date" :title="$t('Vencimento')" required />
+          <button class="btn">{{ $t('Lançar') }}</button>
         </form>
         <table class="tabela">
           <tbody>
             <tr v-for="f in faturas" :key="f.id">
-              <td>{{ f.competencia }}</td><td>{{ f.descricao }}</td><td>{{ Number(f.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) }}</td>
+              <td>{{ f.competencia }}</td><td>{{ f.descricao }}</td><td>{{ Number(f.valor).toLocaleString(LOCALE, { style: 'currency', currency: 'BRL' }) }}</td>
               <td><select :value="f.status" @change="statusFatura(f, 'status', $event.target.value)"><option v-for="s in ['aberta', 'paga', 'vencida', 'cancelada']" :key="s">{{ s }}</option></select></td>
-              <td><input :value="f.nfse_numero" placeholder="Nº NFS-e" @change="statusFatura(f, 'nfse_numero', $event.target.value)" /></td>
+              <td><input :value="f.nfse_numero" :placeholder="$t('Nº NFS-e')" @change="statusFatura(f, 'nfse_numero', $event.target.value)" /></td>
             </tr>
           </tbody>
         </table>

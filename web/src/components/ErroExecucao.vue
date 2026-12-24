@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { NUVEM, SITE_PRECOS } from '../edicao.js'
 import { erroAmigavel, mensagemCliente } from '../execucao.js'
 import { store } from '../store.js'
+import { t as $t } from '../i18n.js'
 
 const props = defineProps({
   erro: String,
@@ -24,18 +25,17 @@ function fechar() {
 const msg = computed(() => (NUVEM ? mensagemCliente(props.erro) : props.erro ? erroAmigavel(props.erro).mensagem : ''))
 const equipe = computed(() => (store.superAdmin && (NUVEM || erroAmigavel(props.erro).tecnico) ? erroAmigavel(props.erro) : null))
 const contato = NUVEM
-  ? 'https://wa.me/5531983265605?text=' + encodeURIComponent('Olá! Uma execução do DED AI Hub está dando erro.')
+  ? 'https://wa.me/5531983265605?text=' + encodeURIComponent($t('Olá! Uma execução do DED AI Hub está dando erro.'))
   : ''
 </script>
 <template>
   <div v-if="msg && !fechado" class="alerta erro-exec" :class="{ pequeno }" role="alert">
     <span class="msg">{{ msg }}
-      <a v-if="NUVEM && msg !== erro" :href="contato" target="_blank" rel="noopener" class="contato">Falar com a DED AI</a></span>
-    <small v-if="!NUVEM" class="sem-suporte">Veja o log da execução para a causa completa. A edição Community não tem suporte da DED AI;
-      para ajuda com prazo, <a :href="SITE_PRECOS" target="_blank" rel="noopener">conheça os planos pagos</a>.</small>
-    <button v-if="fechavel" class="fechar" type="button" aria-label="Fechar aviso" title="Fechar" @click.stop="fechar">×</button>
+      <a v-if="NUVEM && msg !== erro" :href="contato" target="_blank" rel="noopener" class="contato">{{ $t('Falar com a DED AI') }}</a></span>
+    <small v-if="!NUVEM" class="sem-suporte">{{ $t('Veja o log da execução para a causa completa. A edição Community não tem suporte da DED AI; para ajuda com prazo,') }} <a :href="SITE_PRECOS" target="_blank" rel="noopener">{{ $t('conheça os planos pagos') }}</a>.</small>
+    <button v-if="fechavel" class="fechar" type="button" :aria-label="$t('Fechar aviso')" :title="$t('Fechar')" @click.stop="fechar">{{ $t('×') }}</button>
     <details v-if="equipe" class="tecnico" @click.stop>
-      <summary>{{ NUVEM ? 'Detalhes (só a equipe DED AI vê)' : 'Detalhes técnicos' }}</summary>
+      <summary>{{ NUVEM ? $t('Detalhes (só a equipe DED AI vê)') : $t('Detalhes técnicos') }}</summary>
       <p>{{ equipe.mensagem }}</p>
       <pre v-if="equipe.tecnico">{{ equipe.tecnico }}</pre>
     </details>

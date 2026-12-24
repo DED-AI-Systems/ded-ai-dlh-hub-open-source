@@ -8,6 +8,7 @@ import SeletorConector from '../../components/SeletorConector.vue'
 import FormularioCampos from '../../components/FormularioCampos.vue'
 import { db, erroDeTeste, fmt, supabase, tarefa, TempoEsgotado, TESTE_MS } from '../../supabase.js'
 import { store } from '../../store.js'
+import { t as $t } from '../../i18n.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,11 +40,11 @@ function iniciarRelogio() {
 }
 function pararRelogio() { clearInterval(relogio); restante.value = 0 }
 onUnmounted(pararRelogio)
-const oque = computed(() => (tipo === 'fonte' ? 'a fonte' : 'o destino'))
+const oque = computed(() => (tipo === 'fonte' ? $t('a fonte') : $t('o destino')))
 const conexoesUsando = ref([])
 
 const somenteLeitura = computed(() => !store.podeEditar)
-const titulo = computed(() => novo ? (tipo === 'fonte' ? 'Nova fonte' : 'Novo destino') : item.value?.nome || '')
+const titulo = computed(() => novo ? (tipo === 'fonte' ? $t('Nova fonte') : $t('Novo destino')) : item.value?.nome || '')
 
 onMounted(async () => {
   try {
@@ -103,8 +104,8 @@ async function salvar() {
     testando.value = true
     iniciarRelogio()
     const r = await esperarTeste(desde)
-    if (r.ultimo_teste_ok) ok.value = 'Salvo e testado com sucesso.'
-    else erro.value = `Salvo, mas o teste falhou: ${r.ultimo_teste_msg}`
+    if (r.ultimo_teste_ok) ok.value = $t('Salvo e testado com sucesso.')
+    else erro.value = $t('Salvo, mas o teste falhou: {v0}', { v0: (r.ultimo_teste_msg) })
   } catch (e) {
     erro.value = e instanceof TempoEsgotado ? `Salvo, mas ${erroDeTeste(e, oque.value).replace(/^E/, 'e')}` : e.message
   } finally { salvando.value = false; testando.value = false; pararRelogio() }
@@ -116,24 +117,24 @@ async function testar() {
   try {
     const r = await tarefa(tipo === 'fonte' ? 'testar_fonte' : 'testar_destino', id, {}, { timeoutMs: TESTE_MS, erroNoPrazo: true })
     item.value = await db.get(tabela, id)
-    if (r.ok) ok.value = r.mensagem; else erro.value = `Erro de conexão: ${r.mensagem}`
+    if (r.ok) ok.value = r.mensagem; else erro.value = $t('Erro de conexão: {v0}', { v0: (r.mensagem) })
   } catch (e) { erro.value = erroDeTeste(e, oque.value) } finally { testando.value = false; pararRelogio() }
 }
 
 async function excluir() {
   const n = conexoesUsando.value.length
-  if (!confirm(n ? `Excluir também ${n} conexão(ões) que usam este item?` : 'Excluir de vez?')) return
+  if (!confirm(n ? $t('Excluir também {v0} conexão(ões) que usam este item?', { v0: (n) }) : $t('Excluir de vez?'))) return
   try { await db.remove(tabela, id); router.push(`/app/${tabela}`) } catch (e) { erro.value = e.message }
 }
-async function copiar() { try { await navigator.clipboard.writeText(link.value); ok.value = 'Link copiado.' } catch { /* sem clipboard */ } }
+async function copiar() { try { await navigator.clipboard.writeText(link.value); ok.value = $t('Link copiado.') } catch { /* sem clipboard */ } }
 </script>
 
 <template>
   <section class="estreito">
     <Cabecalho :titulo="titulo" :voltar="`/app/${tabela}`">
       <template v-if="!novo">
-        <button v-if="store.podeEditar" class="btn" :disabled="testando || salvando" @click="testar"><span v-if="testando" class="giro" />{{ testando ? `Testando… ${restante}s` : 'Testar conexão' }}</button>
-        <button v-if="store.podeOperar" class="btn btn-perigo" @click="excluir">Excluir</button>
+        <button v-if="store.podeEditar" class="btn" :disabled="testando || salvando" @click="testar"><span v-if="testando" class="giro" />{{ testando ? `Testando… ${restante}s` : $t('Testar conexão') }}</button>
+        <button v-if="store.podeOperar" class="btn btn-perigo" @click="excluir">{{ $t('Excluir') }}</button>
       </template>
     </Cabecalho>
     <p v-if="erro" class="alerta">{{ erro }}</p>
@@ -142,17 +143,17 @@ async function copiar() { try { await navigator.clipboard.writeText(link.value);
     <SeletorConector v-if="novo && !conector" :conectores="conectores" @escolher="escolher" />
 
     <div v-else-if="link" class="cartao cartao-in">
-      <h3>Link pronto</h3>
-      <p class="muted" style="margin:6px 0 14px">Envie para quem tem o acesso. Vale 7 dias e só pode ser usado uma vez; ele não aparece de novo.</p>
-      <div class="linha"><input :value="link" readonly class="mono" /><button class="btn btn-primario" @click="copiar">Copiar</button></div>
-      <p style="margin-top:16px"><router-link to="/app/fontes">Voltar para as fontes</router-link></p>
+      <h3>{{ $t('Link pronto') }}</h3>
+      <p class="muted" style="margin:6px 0 14px">{{ $t('Envie para quem tem o acesso. Vale 7 dias e só pode ser usado uma vez; ele não aparece de novo.') }}</p>
+      <div class="linha"><input :value="link" readonly class="mono" /><button class="btn btn-primario" @click="copiar">{{ $t('Copiar') }}</button></div>
+      <p style="margin-top:16px"><router-link to="/app/fontes">{{ $t('Voltar para as fontes') }}</router-link></p>
     </div>
 
     <div v-if="testando" class="testando" role="status" aria-live="polite">
       <span class="giro" />
       <div class="texto">
-        <strong>Testando a conexão com {{ oque }}…</strong>
-        <small class="muted">Esperamos até 1 minuto. Se não conectar nesse tempo, mostramos o erro.</small>
+        <strong>{{ $t('Testando a conexão com {p0}…', { p0: (oque) }) }}</strong>
+        <small class="muted">{{ $t('Esperamos até 1 minuto. Se não conectar nesse tempo, mostramos o erro.') }}</small>
         <div class="barra"><span :style="{ width: (100 - restante / (TESTE_MS / 1000) * 100) + '%' }" /></div>
       </div>
       <small class="seg">{{ restante }}s</small>
@@ -161,40 +162,40 @@ async function copiar() { try { await navigator.clipboard.writeText(link.value);
     <form v-else-if="conector" class="cartao cartao-in" @submit.prevent="salvar">
       <div class="linha cab-conector">
         <ConectorIcone :titulo="conector.titulo" :categoria="conector.categoria" :tamanho="40" />
-        <div><strong>{{ conector.titulo }}</strong><p class="muted pequeno">{{ conector.descricao }}</p></div>
+        <div><strong>{{ $t(conector.titulo) }}</strong><p class="muted pequeno">{{ $t(conector.descricao) }}</p></div>
         <span class="espaco" />
-        <button v-if="novo" type="button" class="btn btn-p" @click="conector = null">Trocar</button>
+        <button v-if="novo" type="button" class="btn btn-p" @click="conector = null">{{ $t('Trocar') }}</button>
       </div>
       <div v-if="item" class="status-teste">
-        <span v-if="item.ultimo_teste_ok === true" class="selo ok">Último teste OK</span>
-        <span v-else-if="item.ultimo_teste_ok === false" class="selo erro">Último teste falhou</span>
+        <span v-if="item.ultimo_teste_ok === true" class="selo ok">{{ $t('Último teste OK') }}</span>
+        <span v-else-if="item.ultimo_teste_ok === false" class="selo erro">{{ $t('Último teste falhou') }}</span>
         <small class="muted">{{ item.ultimo_teste_msg }} {{ item.ultimo_teste_em ? '· ' + fmt.data(item.ultimo_teste_em) : '' }}</small>
       </div>
 
-      <label class="campo"><span>Nome</span><input v-model="nome" required :disabled="somenteLeitura" /></label>
+      <label class="campo"><span>{{ $t('Nome') }}</span><input v-model="nome" required :disabled="somenteLeitura" /></label>
 
       <div v-if="novo && tipo === 'fonte'" class="modos">
-        <label :class="{ sel: modo === 'preencher' }"><input v-model="modo" type="radio" value="preencher" /> Eu preencho o acesso agora</label>
-        <label :class="{ sel: modo === 'link' }"><input v-model="modo" type="radio" value="link" /> Enviar um link para o cliente preencher</label>
+        <label :class="{ sel: modo === 'preencher' }"><input v-model="modo" type="radio" value="preencher" /> {{ $t('Eu preencho o acesso agora') }}</label>
+        <label :class="{ sel: modo === 'link' }"><input v-model="modo" type="radio" value="link" /> {{ $t('Enviar um link para o cliente preencher') }}</label>
       </div>
 
-      <label v-if="modo === 'link'" class="campo"><span>Mensagem para quem vai preencher <em class="muted">(opcional)</em></span>
-        <textarea v-model="mensagem" placeholder="Ex.: use o usuário somente leitura do banco de produção." /></label>
+      <label v-if="modo === 'link'" class="campo"><span>{{ $t('Mensagem para quem vai preencher') }} <em class="muted">{{ $t('(opcional)') }}</em></span>
+        <textarea v-model="mensagem" :placeholder="$t('Ex.: use o usuário somente leitura do banco de produção.')" /></label>
       <fieldset v-else :disabled="somenteLeitura">
         <FormularioCampos v-model="valores" :campos="conector.campos" :preenchidos="item?.segredos_campos || []" />
       </fieldset>
 
-      <p class="muted pequeno seguranca">🔒 Senhas e chaves ficam cifradas no cofre do Hub e nunca voltam para a tela.</p>
+      <p class="muted pequeno seguranca">{{ $t('🔒 Senhas e chaves ficam cifradas no cofre do Hub e nunca voltam para a tela.') }}</p>
       <div v-if="store.podeEditar" class="linha">
         <span class="espaco" />
         <button class="btn btn-primario" :disabled="salvando">
-          <span v-if="salvando" class="giro" />{{ salvando ? (testando ? `Testando a conexão… ${restante}s` : 'Salvando…') : modo === 'link' && novo ? 'Gerar link' : 'Salvar e testar' }}
+          <span v-if="salvando" class="giro" />{{ salvando ? (testando ? $t('Testando a conexão… {v0}s', { v0: (restante) }) : $t('Salvando…')) : modo === 'link' && novo ? $t('Gerar link') : $t('Salvar e testar') }}
         </button>
       </div>
     </form>
 
     <div v-if="conexoesUsando.length" class="cartao cartao-in usando">
-      <strong>Usado em</strong>
+      <strong>{{ $t('Usado em') }}</strong>
       <router-link v-for="c in conexoesUsando" :key="c.id" :to="`/app/conexoes/${c.id}`" class="selo info">{{ c.nome }}</router-link>
     </div>
   </section>

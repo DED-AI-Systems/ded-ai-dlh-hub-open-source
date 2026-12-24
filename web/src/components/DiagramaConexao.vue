@@ -7,6 +7,7 @@ import BaixarDados from './BaixarDados.vue'
 import { ETAPAS } from '../execucao.js'
 import { fmt, POLITICAS } from '../supabase.js'
 import { store } from '../store.js'
+import { t as $t } from '../i18n.js'
 
 const props = defineProps({
   conexao: { type: Object, required: true },
@@ -41,16 +42,16 @@ function pii(nome) {
 const passos = computed(() => {
   if (viaWorker.value) {
     return [
-      { k: 'ingest', nome: 'Leitura', desc: 'Busca só o que mudou na fonte (incremental) ou a tabela inteira.' },
-      { k: 'lgpd', nome: 'LGPD', desc: 'Detecta CPF, e-mail, telefone e nome e aplica a regra escolhida antes de gravar.' },
-      { k: 'entrega', nome: 'Gravação', desc: 'Grava no destino, com manifesto e histórico.' },
+      { k: 'ingest', nome: $t('Leitura'), desc: $t('Busca só o que mudou na fonte (incremental) ou a tabela inteira.') },
+      { k: 'lgpd', nome: 'LGPD', desc: $t('Detecta CPF, e-mail, telefone e nome e aplica a regra escolhida antes de gravar.') },
+      { k: 'entrega', nome: $t('Gravação'), desc: $t('Grava no destino, com manifesto e histórico.') },
     ]
   }
   return [
-    { k: 'ingest', nome: ETAPAS.ingest.nome, desc: 'Busca os dados na fonte e guarda o arquivo original por execução.' },
-    { k: 'lgpd', nome: 'LGPD', desc: 'Dados pessoais detectados e tratados na leitura, antes de qualquer gravação.' },
-    { k: 'refine', nome: ETAPAS.refine.nome, desc: 'Grava em Parquet, uma pasta por dia, e registra a tabela para consulta em SQL.' },
-    ...(lakeDedAI.value ? [] : [{ k: 'entrega', nome: ETAPAS.entrega.nome, desc: `Envia para ${props.destino.nome}.` }]),
+    { k: 'ingest', nome: ETAPAS.ingest.nome, desc: $t('Busca os dados na fonte e guarda o arquivo original por execução.') },
+    { k: 'lgpd', nome: 'LGPD', desc: $t('Dados pessoais detectados e tratados na leitura, antes de qualquer gravação.') },
+    { k: 'refine', nome: ETAPAS.refine.nome, desc: $t('Grava em Parquet, uma pasta por dia, e registra a tabela para consulta em SQL.') },
+    ...(lakeDedAI.value ? [] : [{ k: 'entrega', nome: ETAPAS.entrega.nome, desc: $t('Envia para {v0}.', { v0: (props.destino.nome) }) }]),
   ]
 })
 function statusPasso(k) {
@@ -65,23 +66,23 @@ function statusPasso(k) {
 }
 const rodando = computed(() => ['pendente', 'executando'].includes(props.execucao?.status))
 const CLS = { ok: 'ok', falhou: 'erro', executando: 'info', pendente: 'aviso', pulada: '' }
-const NOME = { ok: 'Concluída', falhou: 'Falhou', executando: 'Em andamento', pendente: 'Aguardando', pulada: 'Pulada' }
+const NOME = { ok: $t('Concluída'), falhou: $t('Falhou'), executando: $t('Em andamento'), pendente: $t('Aguardando'), pulada: $t('Pulada') }
 
 // Onde os dados ficam
 const onde = computed(() => {
   const d = props.destino, cfg = d.config || {}, cx = slug(props.conexao.nome)
   if (lakeDedAI.value) {
     return {
-      titulo: 'Lakehouse DED AI',
-      texto: 'Os dados ficam na nuvem da DED AI, em arquivos Parquet (formato aberto, lido por Power BI, Python, Spark e Athena), uma pasta por dia. Cada execução acrescenta arquivos novos, sem apagar o histórico.',
+      titulo: $t('Lakehouse DED AI'),
+      texto: $t('Os dados ficam na nuvem da DED AI, em arquivos Parquet (formato aberto, lido por Power BI, Python, Spark e Athena), uma pasta por dia. Cada execução acrescenta arquivos novos, sem apagar o histórico.'),
       caminho: (s) => `hub/${orgSlug.value}/${cx}/${slug(s)}/dt=AAAA-MM-DD/part-…parquet`,
       sql: (s) => `select * from hub_${orgSlug.value}.${slug(`${orgSlug.value}__${cx}__${s}`)} where dt = '…'`,
     }
   }
   if (d.conector === 'lakehouse') {
     return {
-      titulo: 'Seu lakehouse',
-      texto: `Arquivos Parquet em ${cfg.uri || 'seu bucket/pasta'}, uma pasta por dia, com um manifesto (_manifest.json) que descreve colunas, dados pessoais tratados, linhas e o SHA-256 de cada arquivo.`,
+      titulo: $t('Seu lakehouse'),
+      texto: $t('Arquivos Parquet em {v0}, uma pasta por dia, com um manifesto (_manifest.json) que descreve colunas, dados pessoais tratados, linhas e o SHA-256 de cada arquivo.', { v0: (cfg.uri || $t('seu bucket/pasta')) }),
       caminho: (s) => `${(cfg.uri || '').replace(/\/$/, '')}/${orgSlug.value}/${cx}/${slug(s)}/dt=AAAA-MM-DD/`,
       sql: cfg.glue_database ? (s) => `select * from ${cfg.glue_database}.${slug(`${orgSlug.value}__${cx}__${s}`)}` : null,
     }
@@ -89,19 +90,19 @@ const onde = computed(() => {
   const tabela = (s) => slug(`${cx}__${s}`)
   if (/postgres|sqlserver|oracle/.test(d.conector)) {
     const schema = cfg.schema || { postgres_destino: 'public', sqlserver_destino: 'dbo' }[d.conector] || cfg.username || ''
-    const onde = d.conector === 'oracle_destino' ? `serviço ${cfg.service_name || ''}` : `banco ${cfg.database || ''}`
+    const onde = d.conector === 'oracle_destino' ? $t('serviço {v0}', { v0: (cfg.service_name || '') }) : $t('banco {v0}', { v0: (cfg.database || '') })
     return {
-      titulo: kDestino.value.titulo || 'Seu banco de dados',
-      texto: `Uma tabela por tabela da fonte no ${onde}, schema ${schema}. O nome é <conexão>__<tabela>; colunas novas na fonte entram sozinhas e, no modo incremental, linhas com a mesma chave são atualizadas.`,
+      titulo: kDestino.value.titulo || $t('Seu banco de dados'),
+      texto: $t('Uma tabela por tabela da fonte no {v0}, schema {v1}. O nome é <conexão>__<tabela>; colunas novas na fonte entram sozinhas e, no modo incremental, linhas com a mesma chave são atualizadas.', { v0: (onde), v1: (schema) }),
       caminho: (s) => (schema ? `${schema}.${tabela(s)}` : tabela(s)),
       sql: (s) => `select * from ${schema ? schema + '.' : ''}${tabela(s)}`,
     }
   }
   if (/mysql|sqlite/.test(d.conector)) {
-    const base = d.conector === 'sqlite_destino' ? `arquivo ${cfg.path || ''}` : `banco ${cfg.database || ''}`
+    const base = d.conector === 'sqlite_destino' ? $t('arquivo {v0}', { v0: (cfg.path || '') }) : $t('banco {v0}', { v0: (cfg.database || '') })
     return {
-      titulo: kDestino.value.titulo || 'Seu banco de dados',
-      texto: `Uma tabela por tabela da fonte no ${base}. O nome é <conexão>__<tabela>; colunas novas na fonte entram sozinhas e, no modo incremental, linhas com a mesma chave são atualizadas.`,
+      titulo: kDestino.value.titulo || $t('Seu banco de dados'),
+      texto: $t('Uma tabela por tabela da fonte no {v0}. O nome é <conexão>__<tabela>; colunas novas na fonte entram sozinhas e, no modo incremental, linhas com a mesma chave são atualizadas.', { v0: (base) }),
       caminho: (s) => tabela(s),
       sql: (s) => `select * from ${tabela(s)}`,
     }
@@ -109,7 +110,7 @@ const onde = computed(() => {
   if (d.conector === 'mongodb_destino') {
     return {
       titulo: 'MongoDB',
-      texto: `Uma coleção por tabela da fonte no banco ${cfg.database || 'hub'}. Cada linha vira um documento; com chave primária, o _id é a chave e rodar de novo atualiza em vez de duplicar.`,
+      texto: $t('Uma coleção por tabela da fonte no banco {v0}. Cada linha vira um documento; com chave primária, o _id é a chave e rodar de novo atualiza em vez de duplicar.', { v0: (cfg.database || 'hub') }),
       caminho: (s) => `${cfg.database || 'hub'}.${tabela(s)}`,
       sql: (s) => `db.${tabela(s)}.find()`,
     }
@@ -117,8 +118,8 @@ const onde = computed(() => {
   if (d.conector === 'dynamodb_destino') {
     const px = cfg.prefix ?? 'hub_'
     return {
-      titulo: 'Amazon DynamoDB',
-      texto: `Uma tabela do DynamoDB por tabela da fonte, na região ${cfg.region || 'us-east-1'}, com a chave hub_id (a chave primária da fonte). A tabela é criada sozinha, sob demanda.`,
+      titulo: $t('Amazon DynamoDB'),
+      texto: $t('Uma tabela do DynamoDB por tabela da fonte, na região {v0}, com a chave hub_id (a chave primária da fonte). A tabela é criada sozinha, sob demanda.', { v0: (cfg.region || 'us-east-1') }),
       caminho: (s) => `${px}${tabela(s)}`,
       sql: null,
     }
@@ -126,13 +127,13 @@ const onde = computed(() => {
   if (d.conector === 'elasticsearch_destino') {
     const px = cfg.prefix ?? 'hub_'
     return {
-      titulo: 'Elasticsearch / OpenSearch',
-      texto: `Um índice por tabela da fonte em ${cfg.url || 'seu cluster'}, pronto para busca e dashboards (Kibana / OpenSearch Dashboards). Na carga completa o índice novo entra no lugar do antigo de uma vez.`,
+      titulo: $t('Elasticsearch / OpenSearch'),
+      texto: $t('Um índice por tabela da fonte em {v0}, pronto para busca e dashboards (Kibana / OpenSearch Dashboards). Na carga completa o índice novo entra no lugar do antigo de uma vez.', { v0: (cfg.url || $t('seu cluster')) }),
       caminho: (s) => `${px}${tabela(s)}`,
       sql: (s) => `GET ${px}${tabela(s)}/_search`,
     }
   }
-  return { titulo: d.nome, texto: `Os dados vão para ${d.nome}.`, caminho: () => '', sql: null }
+  return { titulo: d.nome, texto: $t('Os dados vão para {v0}.', { v0: (d.nome) }), caminho: () => '', sql: null }
 })
 const localReal = (s) => {
   const proprio = est(props.ultimaOk, s.name)?.local
@@ -156,17 +157,17 @@ async function copiar(t) { try { await navigator.clipboard.writeText(t) } catch 
     <div class="fluxo" :class="{ rodando }">
       <button class="no fonte" :class="{ sel: sel === 'fonte' }" @click="sel = 'fonte'">
         <ConectorIcone :titulo="kFonte.titulo || fonte.conector" :categoria="kFonte.categoria" :tamanho="36" />
-        <span><small>Fonte</small><strong>{{ fonte.nome }}</strong><em>{{ kFonte.titulo }}</em></span>
+        <span><small>{{ $t('Fonte') }}</small><strong>{{ fonte.nome }}</strong><em>{{ kFonte.titulo }}</em></span>
       </button>
       <span class="seta" aria-hidden="true"><i /></span>
 
       <div class="grupo">
-        <small class="rotulo">{{ streams.length }} tabela{{ streams.length === 1 ? '' : 's' }}</small>
+        <small class="rotulo">{{ $t('{p0} tabela{p1}', { p0: (streams.length), p1: (streams.length === 1 ? '' : 's') }) }}</small>
         <button v-for="s in streams.slice(0, 6)" :key="s.name" class="no tabela" :class="{ sel: sel === 's:' + s.name }" @click="sel = 's:' + s.name">
           <span class="mono">{{ s.name }}</span>
           <small>{{ s.sync_mode === 'incremental' ? 'incremental' : 'completa' }}<template v-if="est(ultimaOk, s.name)"> · {{ fmt.num(est(ultimaOk, s.name).linhas) }}</template></small>
         </button>
-        <small v-if="streams.length > 6" class="muted">+ {{ streams.length - 6 }} na aba Streams</small>
+        <small v-if="streams.length > 6" class="muted">{{ $t('+ {p0} na aba Streams', { p0: (streams.length - 6) }) }}</small>
       </div>
       <span class="seta" aria-hidden="true"><i /></span>
 
@@ -183,7 +184,7 @@ async function copiar(t) { try { await navigator.clipboard.writeText(t) } catch 
 
       <button class="no destino" :class="{ sel: sel === 'destino' }" @click="sel = 'destino'">
         <ConectorIcone :titulo="kDestino.titulo || destino.conector" categoria="destino" :tamanho="36" />
-        <span><small>Destino</small><strong>{{ destino.nome }}</strong><em>Onde os dados ficam →</em></span>
+        <span><small>{{ $t('Destino') }}</small><strong>{{ destino.nome }}</strong><em>{{ $t('Onde os dados ficam →') }}</em></span>
       </button>
     </div>
 
@@ -191,24 +192,24 @@ async function copiar(t) { try { await navigator.clipboard.writeText(t) } catch 
     <div class="detalhe">
       <template v-if="sel === 'fonte'">
         <h4>{{ fonte.nome }} <small class="muted">· {{ kFonte.titulo }}</small></h4>
-        <p>A DED AI lê esta fonte {{ fonte.config?.host ? `em ${fonte.config.host}` : '' }} só para leitura: nada é alterado no seu sistema.
-          <template v-if="fonte.ultimo_teste_ok !== null"> Último teste: <strong>{{ fonte.ultimo_teste_ok ? 'ok' : 'falhou' }}</strong>.</template></p>
-        <router-link :to="`/app/fontes/${fonte.id}`" class="btn btn-secundario">Ver a fonte</router-link>
+        <p>{{ $t('A DED AI lê esta fonte {p0} só para leitura: nada é alterado no seu sistema.', { p0: (fonte.config?.host ? $t('em {v0}', { v0: (fonte.config.host) }) : '') }) }}
+          <template v-if="fonte.ultimo_teste_ok !== null"> {{ $t('Último teste:') }} <strong>{{ fonte.ultimo_teste_ok ? 'ok' : 'falhou' }}</strong>.</template></p>
+        <router-link :to="`/app/fontes/${fonte.id}`" class="btn btn-secundario">{{ $t('Ver a fonte') }}</router-link>
       </template>
 
       <template v-else-if="streamSel">
         <h4 class="mono">{{ streamSel.name }}</h4>
         <ul class="fatos">
-          <li><span>Modo</span>{{ streamSel.sync_mode === 'incremental' ? `Incremental por ${streamSel.cursor} (só o que mudou)` : 'Completa (a tabela inteira a cada execução)' }}</li>
-          <li><span>Linhas na última</span>{{ fmt.num(est(ultimaOk, streamSel.name)?.linhas) }}</li>
-          <li v-if="frescorStream(streamSel.name)"><span>Dado mais recente</span>
+          <li><span>{{ $t('Modo') }}</span>{{ streamSel.sync_mode === 'incremental' ? $t('Incremental por {v0} (só o que mudou)', { v0: (streamSel.cursor) }) : $t('Completa (a tabela inteira a cada execução)') }}</li>
+          <li><span>{{ $t('Linhas na última') }}</span>{{ fmt.num(est(ultimaOk, streamSel.name)?.linhas) }}</li>
+          <li v-if="frescorStream(streamSel.name)"><span>{{ $t('Dado mais recente') }}</span>
             <template v-if="frescorStream(streamSel.name).dado_mais_recente">{{ fmt.data(frescorStream(streamSel.name).dado_mais_recente) }}
               <small class="muted">({{ frescorStream(streamSel.name).coluna }}, {{ fmt.relativo(frescorStream(streamSel.name).dado_mais_recente) }})</small></template>
-            <template v-else>a fonte não tem coluna de data · lido {{ fmt.relativo(frescorStream(streamSel.name).lido_em) }}</template></li>
-          <li><span>Dados pessoais</span>
+            <template v-else>{{ $t('a fonte não tem coluna de data · lido {p0}', { p0: (fmt.relativo(frescorStream(streamSel.name).lido_em)) }) }}</template></li>
+          <li><span>{{ $t('Dados pessoais') }}</span>
             <template v-if="Object.keys(pii(streamSel.name)).length"><span v-for="(p, c) in pii(streamSel.name)" :key="c" class="selo aviso">{{ c }}: {{ p.politica }}</span></template>
-            <template v-else>nenhum detectado</template></li>
-          <li><span>No destino</span><code>{{ localReal(streamSel) || onde.caminho(streamSel.name) }}</code></li>
+            <template v-else>{{ $t('nenhum detectado') }}</template></li>
+          <li><span>{{ $t('No destino') }}</span><code>{{ localReal(streamSel) || onde.caminho(streamSel.name) }}</code></li>
         </ul>
         <BaixarDados v-if="podeBaixar" :execucao="ultimaOk" :stream="streamSel.name" compacto />
       </template>
@@ -216,24 +217,24 @@ async function copiar(t) { try { await navigator.clipboard.writeText(t) } catch 
       <template v-else-if="passoSel">
         <h4>{{ passoSel.nome }} <span v-if="statusPasso(passoSel.k)" class="selo" :class="CLS[statusPasso(passoSel.k)]">{{ NOME[statusPasso(passoSel.k)] }}</span></h4>
         <p>{{ passoSel.desc }}</p>
-        <p v-if="passoSel.k === 'lgpd'" class="muted">Regra desta conexão: {{ POLITICAS[conexao.politica_pii] || conexao.politica_pii }}.</p>
+        <p v-if="passoSel.k === 'lgpd'" class="muted">{{ $t('Regra desta conexão: {p0}.', { p0: (POLITICAS[conexao.politica_pii] || conexao.politica_pii) }) }}</p>
       </template>
 
       <template v-else>
-        <h4>Onde os dados ficam · {{ onde.titulo }}</h4>
+        <h4>{{ $t('Onde os dados ficam · {p0}', { p0: (onde.titulo) }) }}</h4>
         <p>{{ onde.texto }}</p>
         <ul v-if="streams.length" class="caminhos">
           <li v-for="s in streams.slice(0, 8)" :key="s.name">
             <span class="mono">{{ s.name }}</span>
             <code>{{ localReal(s) || onde.caminho(s.name) }}</code>
-            <button v-if="onde.sql" class="btn-link btn" title="Copiar a consulta" @click="copiar(onde.sql(s.name))">Copiar consulta</button>
+            <button v-if="onde.sql" class="btn-link btn" :title="$t('Copiar a consulta')" @click="copiar(onde.sql(s.name))">{{ $t('Copiar consulta') }}</button>
           </li>
         </ul>
         <div v-if="podeBaixar" class="baixar-bloco">
-          <h5>Baixar os dados da última execução</h5>
+          <h5>{{ $t('Baixar os dados da última execução') }}</h5>
           <BaixarDados :execucao="ultimaOk" />
         </div>
-        <p v-else class="muted">O download aparece depois da primeira execução concluída.</p>
+        <p v-else class="muted">{{ $t('O download aparece depois da primeira execução concluída.') }}</p>
       </template>
     </div>
   </div>

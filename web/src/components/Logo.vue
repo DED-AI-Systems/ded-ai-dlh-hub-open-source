@@ -1,4 +1,5 @@
 <script setup>
+import { t as $t } from '../i18n.js'
 // Logotipo DED AI Hub: "hub e raios", o centro que liga os sistemas; o ponto dourado é o destino.
 // tema "claro" (fundo claro) ou "escuro" (fundo escuro); nome=false mostra só o símbolo.
 defineProps({ tema: { type: String, default: 'claro' }, altura: { type: Number, default: 28 }, nome: { type: Boolean, default: true } })
@@ -21,7 +22,7 @@ const C = {
       <path d="M60 40 a20 20 0 1 0 0.001 0 Z M60 52 a8 8 0 1 1 -0.001 0 Z" :fill="C[tema].cor" fill-rule="evenodd"/>
     </svg>
     <span v-if="nome" class="nome" :style="{ fontSize: altura * 0.72 + 'px', color: C[tema].texto }">
-      <span class="ded">DED AI</span> <strong :style="{ color: C[tema].hub }">Hub</strong>
+      <span class="ded">{{ $t('DED AI') }}</span> <strong :style="{ color: C[tema].hub }">Hub</strong>
     </span>
   </span>
 </template>

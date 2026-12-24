@@ -2,19 +2,20 @@
 // Demonstração interativa da landing: uma integração do início ao fim, com dados fictícios.
 // Nada aqui fala com o servidor: é uma simulação fiel ao que o painel faz de verdade.
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { t as $t, LOCALE } from '../i18n.js'
 
 const props = defineProps({ linkZap: { type: Function, required: true } })
 const emit = defineEmits(['contato'])
 
-const PASSOS = ['Fonte', 'Acesso', 'Tabelas', 'LGPD', 'Destino', 'Execução', 'Resultado']
+const PASSOS = [$t('Fonte'), $t('Acesso'), $t('Tabelas'), 'LGPD', $t('Destino'), $t('Execução'), $t('Resultado')]
 const passo = ref(0)
 
 // ------------------------------------------------------------------ 1. fonte
 const FONTES = [
-  { id: 'erp', nome: 'ERP da empresa', tipo: 'Banco de dados', icone: '🗄️', campos: [['Endereço do servidor', 'erp.suaempresa.com.br'], ['Porta', '5432'], ['Usuário (somente leitura)', 'leitura_bi'], ['Senha', '••••••••••']] },
-  { id: 'planilha', nome: 'Planilha de vendas', tipo: 'Excel / CSV', icone: '📊', campos: [['Link do arquivo', 'https://drive.suaempresa.com.br/vendas.xlsx'], ['Aba', 'Pedidos']] },
-  { id: 'crm', nome: 'CRM comercial', tipo: 'Sistema de vendas', icone: '🤝', campos: [['Token de acesso', '••••••••••••••••'], ['Conta', 'suaempresa']] },
-  { id: 'api', nome: 'API do e-commerce', tipo: 'API REST', icone: '🔌', campos: [['URL da API', 'https://api.sualoja.com.br/v2'], ['Chave', '••••••••••••']] },
+  { id: 'erp', nome: $t('ERP da empresa'), tipo: $t('Banco de dados'), icone: '🗄️', campos: [[$t('Endereço do servidor'), 'erp.suaempresa.com.br'], [$t('Porta'), '5432'], [$t('Usuário (somente leitura)'), 'leitura_bi'], [$t('Senha'), '••••••••••']] },
+  { id: 'planilha', nome: $t('Planilha de vendas'), tipo: $t('Excel / CSV'), icone: '📊', campos: [[$t('Link do arquivo'), 'https://drive.suaempresa.com.br/vendas.xlsx'], [$t('Aba'), $t('Pedidos')]] },
+  { id: 'crm', nome: $t('CRM comercial'), tipo: $t('Sistema de vendas'), icone: '🤝', campos: [[$t('Token de acesso'), '••••••••••••••••'], [$t('Conta'), 'suaempresa']] },
+  { id: 'api', nome: $t('API do e-commerce'), tipo: $t('API REST'), icone: '🔌', campos: [[$t('URL da API'), 'https://api.sualoja.com.br/v2'], [$t('Chave'), '••••••••••••']] },
 ]
 const fonte = ref(null)
 
@@ -39,16 +40,16 @@ const totalLinhas = computed(() => selecionadas.value.reduce((a, t) => a + t.lin
 
 // ------------------------------------------------------------------ 4. LGPD
 const CLIENTES = [
-  { id: 1041, nome: 'Mariana Costa', cpf: '123.456.789-09', email: 'mariana.costa@email.com', telefone: '(31) 99876-5432', cidade: 'Belo Horizonte', total: 1840.5 },
-  { id: 1042, nome: 'Rafael Souza', cpf: '987.654.321-00', email: 'rafael.s@email.com', telefone: '(11) 98765-1234', cidade: 'São Paulo', total: 932.1 },
-  { id: 1043, nome: 'Juliana Lima', cpf: '456.789.123-45', email: 'ju.lima@email.com', telefone: '(21) 97654-3210', cidade: 'Rio de Janeiro', total: 2410.0 },
+  { id: 1041, nome: $t('Mariana Costa'), cpf: '123.456.789-09', email: 'mariana.costa@email.com', telefone: '(31) 99876-5432', cidade: $t('Belo Horizonte'), total: 1840.5 },
+  { id: 1042, nome: $t('Rafael Souza'), cpf: '987.654.321-00', email: 'rafael.s@email.com', telefone: '(11) 98765-1234', cidade: $t('São Paulo'), total: 932.1 },
+  { id: 1043, nome: $t('Juliana Lima'), cpf: '456.789.123-45', email: 'ju.lima@email.com', telefone: '(21) 97654-3210', cidade: $t('Rio de Janeiro'), total: 2410.0 },
 ]
-const PESSOAIS = { nome: 'Nome', cpf: 'CPF', email: 'E-mail', telefone: 'Telefone' }
+const PESSOAIS = { nome: $t('Nome'), cpf: 'CPF', email: 'E-mail', telefone: $t('Telefone') }
 const POLITICAS = [
-  { id: 'hash', nome: 'Pseudonimizar', desc: 'Vira um código: dá para cruzar tabelas sem ver o dado.' },
-  { id: 'mask', nome: 'Mascarar', desc: 'Mostra só parte: ***.456.789-**' },
-  { id: 'drop', nome: 'Remover', desc: 'A coluna não sai da sua empresa.' },
-  { id: 'keep', nome: 'Manter', desc: 'Só com base legal para isso.' },
+  { id: 'hash', nome: $t('Pseudonimizar'), desc: $t('Vira um código: dá para cruzar tabelas sem ver o dado.') },
+  { id: 'mask', nome: $t('Mascarar'), desc: $t('Mostra só parte: ***.456.789-**') },
+  { id: 'drop', nome: $t('Remover'), desc: $t('A coluna não sai da sua empresa.') },
+  { id: 'keep', nome: $t('Manter'), desc: $t('Só com base legal para isso.') },
 ]
 const politica = ref('hash')
 const excecoes = ref({})   // coluna -> política
@@ -78,19 +79,19 @@ const colunasSaida = computed(() => ['id', 'nome', 'cpf', 'email', 'telefone', '
 
 // ------------------------------------------------------------------ 5. destino e agenda
 const DESTINOS = [
-  { id: 'lake', nome: 'Lakehouse DED AI', desc: 'Organizado por data, com catálogo para consultas e BI. Nada para configurar.' },
-  { id: 'banco', nome: 'Banco de dados da sua empresa', desc: 'PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, DynamoDB ou Elasticsearch, sempre atualizado.' },
-  { id: 'nuvem', nome: 'Nuvem da sua empresa', desc: 'Arquivos Parquet no seu bucket, por data.' },
+  { id: 'lake', nome: $t('Lakehouse DED AI'), desc: $t('Organizado por data, com catálogo para consultas e BI. Nada para configurar.') },
+  { id: 'banco', nome: $t('Banco de dados da sua empresa'), desc: $t('PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, DynamoDB ou Elasticsearch, sempre atualizado.') },
+  { id: 'nuvem', nome: $t('Nuvem da sua empresa'), desc: $t('Arquivos Parquet no seu bucket, por data.') },
 ]
 const destino = ref('lake')
-const AGENDAS = [['Todo dia às 6h', 'diária'], ['A cada hora', 'horária'], ['A cada 15 minutos', '15 min'], ['Só quando eu pedir', 'manual']]
-const agenda = ref('Todo dia às 6h')
+const AGENDAS = [[$t('Todo dia às 6h'), 'diária'], [$t('A cada hora'), 'horária'], [$t('A cada 15 minutos'), '15 min'], [$t('Só quando eu pedir'), 'manual']]
+const agenda = ref($t('Todo dia às 6h'))
 
 // ------------------------------------------------------------------ 6. execução
 const etapas = computed(() => [
-  { id: 'ingest', nome: 'Leitura', desc: 'Busca na fonte e aplica a LGPD' },
-  { id: 'refine', nome: 'Organização', desc: 'Grava por data, com catálogo' },
-  ...(destino.value === 'lake' ? [] : [{ id: 'entrega', nome: 'Entrega', desc: 'Envia ao seu destino' }]),
+  { id: 'ingest', nome: $t('Leitura'), desc: $t('Busca na fonte e aplica a LGPD') },
+  { id: 'refine', nome: $t('Organização'), desc: $t('Grava por data, com catálogo') },
+  ...(destino.value === 'lake' ? [] : [{ id: 'entrega', nome: $t('Entrega'), desc: $t('Envia ao seu destino') }]),
 ])
 const estado = ref({})       // etapa -> pendente/executando/ok
 const progresso = ref({})    // etapa -> 0..1
@@ -98,8 +99,8 @@ const log = ref([])
 const rodando = ref(false)
 const terminou = ref(false)
 let timers = []
-const agora = () => new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' })
-const fmt = (n) => Math.round(n).toLocaleString('pt-BR')
+const agora = () => new Date().toLocaleTimeString(LOCALE, { timeZone: 'America/Sao_Paulo' })
+const fmt = (n) => Math.round(n).toLocaleString(LOCALE)
 
 function depois(ms, fn) { timers.push(setTimeout(fn, ms)) }
 function rodar() {
@@ -109,7 +110,7 @@ function rodar() {
   progresso.value = Object.fromEntries(etapas.value.map(e => [e.id, 0]))
   const linha = (t) => log.value.push(`${agora()}  ${t}`)
   let t = 0
-  linha(`Conexão "${fonte.value?.nome || 'ERP da empresa'}" → ${DESTINOS.find(d => d.id === destino.value).nome}: ${selecionadas.value.length} tabelas`)
+  linha($t('Conexão "{v0}" → {v1}: {v2} tabelas', { v0: (fonte.value?.nome || $t('ERP da empresa')), v1: (DESTINOS.find(d => d.id === destino.value).nome), v2: (selecionadas.value.length) }))
   for (const e of etapas.value) {
     const ini = t
     depois(ini, () => { estado.value[e.id] = 'executando' })
@@ -117,22 +118,22 @@ function rodar() {
     for (let i = 1; i <= passos; i++) depois(ini + i * 140, () => { progresso.value[e.id] = i / passos })
     if (e.id === 'ingest') {
       selecionadas.value.forEach((tb, i) => depois(ini + 300 + i * 420, () => {
-        const pess = tb.nome === 'clientes' ? ' · dados pessoais: nome, CPF, e-mail, telefone' : ''
+        const pess = tb.nome === 'clientes' ? $t(' · dados pessoais: nome, CPF, e-mail, telefone') : ''
         linha(`[${tb.nome}] ${tb.incremental ? `só o que mudou desde a última vez (${tb.cursor})` : 'leitura completa'}${pess}`)
       }))
-      depois(ini + 1600, () => linha(`Leitura concluída: ${fmt(totalLinhas.value)} linhas, LGPD aplicada antes de gravar`))
+      depois(ini + 1600, () => linha($t('Leitura concluída: {v0} linhas, LGPD aplicada antes de gravar', { v0: (fmt(totalLinhas.value)) })))
     }
-    if (e.id === 'refine') depois(ini + 900, () => linha(`Organizado por data (${new Date().toLocaleDateString('pt-BR')}) e registrado no catálogo`))
-    if (e.id === 'entrega') depois(ini + 900, () => linha(`Entregue em ${DESTINOS.find(d => d.id === destino.value).nome.toLowerCase()}: ${selecionadas.value.length} tabelas atualizadas`))
+    if (e.id === 'refine') depois(ini + 900, () => linha($t('Organizado por data ({v0}) e registrado no catálogo', { v0: (new Date().toLocaleDateString(LOCALE)) })))
+    if (e.id === 'entrega') depois(ini + 900, () => linha($t('Entregue em {v0}: {v1} tabelas atualizadas', { v0: (DESTINOS.find(d => d.id === destino.value).nome.toLowerCase()), v1: (selecionadas.value.length) })))
     t += passos * 140 + 250
     depois(t - 100, () => { estado.value[e.id] = 'ok' })
   }
-  depois(t + 200, () => { linha('Execução concluída com sucesso'); rodando.value = false; terminou.value = true })
+  depois(t + 200, () => { linha($t('Execução concluída com sucesso')); rodando.value = false; terminou.value = true })
 }
 onUnmounted(() => timers.forEach(clearTimeout))
 
 // ------------------------------------------------------------------ 7. resultado
-const VENDAS = [['Jul', 312], ['Ago', 348], ['Set', 330], ['Out', 401], ['Nov', 455], ['Dez', 498]]
+const VENDAS = [[$t('Jul'), 312], [$t('Ago'), 348], [$t('Set'), 330], [$t('Out'), 401], [$t('Nov'), 455], [$t('Dez'), 498]]
 const maxVenda = Math.max(...VENDAS.map(v => v[1]))
 
 // ------------------------------------------------------------------ navegação
@@ -145,19 +146,19 @@ function ir(i) {
 }
 function recomecar() { timers.forEach(clearTimeout); passo.value = 0; fonte.value = null; terminou.value = false; testado.value = false }
 const dica = computed(() => [
-  'Escolha de onde vêm os dados. Na vida real, a lista tem bancos, planilhas, sistemas, APIs e dados públicos.',
-  'O acesso fica num cofre cifrado e nunca volta para a tela. Teste a conexão para seguir.',
-  'Escolha as tabelas. Com uma coluna de data de alteração, o Hub lê só o que mudou.',
-  'O Hub encontrou dados pessoais. Escolha o que fazer com eles e veja o resultado na hora.',
-  'Para onde os dados vão e com que frequência.',
-  'Tudo roda sozinho no horário escolhido. Aqui você vê cada etapa, como no painel.',
-  'Dados prontos para relatório, BI ou IA. E se algo falhar, chega um alerta no celular.',
+  $t('Escolha de onde vêm os dados. Na vida real, a lista tem bancos, planilhas, sistemas, APIs e dados públicos.'),
+  $t('O acesso fica num cofre cifrado e nunca volta para a tela. Teste a conexão para seguir.'),
+  $t('Escolha as tabelas. Com uma coluna de data de alteração, o Hub lê só o que mudou.'),
+  $t('O Hub encontrou dados pessoais. Escolha o que fazer com eles e veja o resultado na hora.'),
+  $t('Para onde os dados vão e com que frequência.'),
+  $t('Tudo roda sozinho no horário escolhido. Aqui você vê cada etapa, como no painel.'),
+  $t('Dados prontos para relatório, BI ou IA. E se algo falhar, chega um alerta no celular.'),
 ][passo.value])
 </script>
 
 <template>
   <div class="demo cartao">
-    <ol class="trilha" aria-label="Etapas da demonstração">
+    <ol class="trilha" :aria-label="$t('Etapas da demonstração')">
       <li v-for="(p, i) in PASSOS" :key="p">
         <button :class="{ atual: i === passo, feito: i < passo }" :disabled="i > passo && !(i === passo + 1 && podeAvancar)" @click="ir(i)">
           <span class="n">{{ i < passo ? '✓' : i + 1 }}</span><span class="t">{{ p }}</span>
@@ -179,29 +180,29 @@ const dica = computed(() => [
       <div v-else-if="passo === 1" class="acesso">
         <div class="form">
           <label v-for="[r, v] in fonte.campos" :key="r" class="campo"><span>{{ r }}</span><input :value="v" readonly /></label>
-          <button class="btn btn-primario" :disabled="testando" @click="testar">{{ testando ? 'Testando a conexão…' : testado ? 'Testar de novo' : 'Testar conexão' }}</button>
+          <button class="btn btn-primario" :disabled="testando" @click="testar">{{ testando ? $t('Testando a conexão…') : testado ? $t('Testar de novo') : $t('Testar conexão') }}</button>
         </div>
         <div class="lado">
-          <div v-if="testado" class="ok-box">✓ Conectado. Acesso somente leitura confirmado.<br /><small>4 tabelas encontradas.</small></div>
-          <div v-else class="cofre"><strong>🔒 Cofre cifrado</strong><p>Senhas e chaves ficam guardadas cifradas e nunca voltam para a tela, nem para quem cadastrou.</p>
-            <p>Prefere não digitar? A DED AI manda um <strong>link seguro</strong> e você preenche por lá.</p></div>
+          <div v-if="testado" class="ok-box">{{ $t('✓ Conectado. Acesso somente leitura confirmado.') }}<br /><small>{{ $t('4 tabelas encontradas.') }}</small></div>
+          <div v-else class="cofre"><strong>{{ $t('🔒 Cofre cifrado') }}</strong><p>{{ $t('Senhas e chaves ficam guardadas cifradas e nunca voltam para a tela, nem para quem cadastrou.') }}</p>
+            <p>{{ $t('Prefere não digitar? A DED AI manda um') }} <strong>{{ $t('link seguro') }}</strong> {{ $t('e você preenche por lá.') }}</p></div>
         </div>
       </div>
 
       <!-- 3. TABELAS -->
       <div v-else-if="passo === 2">
         <table class="tabela">
-          <thead><tr><th></th><th>Tabela</th><th>Linhas</th><th>Como atualizar</th></tr></thead>
+          <thead><tr><th></th><th>{{ $t('Tabela') }}</th><th>{{ $t('Linhas') }}</th><th>{{ $t('Como atualizar') }}</th></tr></thead>
           <tbody>
             <tr v-for="t in TABELAS" :key="t.nome" class="clicavel" @click="t.sel = !t.sel">
               <td><input v-model="t.sel" type="checkbox" @click.stop /></td>
-              <td><strong>{{ t.nome }}</strong><small class="muted"> · {{ t.colunas }} colunas</small></td>
+              <td><strong>{{ t.nome }}</strong><small class="muted"> {{ $t('· {p0} colunas', { p0: (t.colunas) }) }}</small></td>
               <td>{{ fmt(t.linhas) }}</td>
-              <td><span class="selo" :class="t.incremental ? 'ok' : ''">{{ t.incremental ? 'Só o que mudou' : 'Leitura completa' }}</span></td>
+              <td><span class="selo" :class="t.incremental ? 'ok' : ''">{{ t.incremental ? $t('Só o que mudou') : $t('Leitura completa') }}</span></td>
             </tr>
           </tbody>
         </table>
-        <p class="muted pequeno total">{{ selecionadas.length }} tabelas · {{ fmt(totalLinhas) }} linhas na primeira carga, depois só as novidades.</p>
+        <p class="muted pequeno total">{{ $t('{p0} tabelas · {p1} linhas na primeira carga, depois só as novidades.', { p0: (selecionadas.length), p1: (fmt(totalLinhas)) }) }}</p>
       </div>
 
       <!-- 4. LGPD -->
@@ -211,7 +212,7 @@ const dica = computed(() => [
             <strong>{{ p.nome }}</strong><small>{{ p.desc }}</small>
           </button>
         </div>
-        <p class="muted pequeno">Detectado em <strong>clientes</strong>: {{ Object.values(PESSOAIS).join(', ') }}. Ajuste por coluna:
+        <p class="muted pequeno">{{ $t('Detectado em') }} <strong>{{ $t('clientes') }}</strong>{{ $t(': {p0}. Ajuste por coluna:', { p0: (Object.values(PESSOAIS).join(', ')) }) }}
           <template v-for="(rot, col) in PESSOAIS" :key="col">
             <label class="exc">{{ rot }} <select :value="politicaDe(col)" @change="excecoes = { ...excecoes, [col]: $event.target.value }">
               <option v-for="p in POLITICAS" :key="p.id" :value="p.id">{{ p.nome }}</option></select></label>
@@ -219,15 +220,15 @@ const dica = computed(() => [
         </p>
         <div class="comparar">
           <div>
-            <small class="rot">Na sua empresa</small>
+            <small class="rot">{{ $t('Na sua empresa') }}</small>
             <table class="tabela mini"><thead><tr><th v-for="c in ['nome','cpf','email','telefone']" :key="c">{{ PESSOAIS[c] }}</th></tr></thead>
               <tbody><tr v-for="r in CLIENTES" :key="r.id"><td v-for="c in ['nome','cpf','email','telefone']" :key="c">{{ r[c] }}</td></tr></tbody></table>
           </div>
           <div>
-            <small class="rot">O que chega no destino</small>
+            <small class="rot">{{ $t('O que chega no destino') }}</small>
             <table class="tabela mini"><thead><tr><th v-for="c in ['nome','cpf','email','telefone'].filter(c => colunasSaida.includes(c))" :key="c">{{ PESSOAIS[c] }}</th><th v-if="!['nome','cpf','email','telefone'].some(c => colunasSaida.includes(c))">—</th></tr></thead>
               <tbody><tr v-for="r in CLIENTES" :key="r.id"><td v-for="c in ['nome','cpf','email','telefone'].filter(c => colunasSaida.includes(c))" :key="c" :class="{ prot: politicaDe(c) !== 'keep' }">{{ aplicar(c, r[c]) }}</td>
-                <td v-if="!['nome','cpf','email','telefone'].some(c => colunasSaida.includes(c))" class="muted">colunas removidas</td></tr></tbody></table>
+                <td v-if="!['nome','cpf','email','telefone'].some(c => colunasSaida.includes(c))" class="muted">{{ $t('colunas removidas') }}</td></tr></tbody></table>
           </div>
         </div>
       </div>
@@ -238,7 +239,7 @@ const dica = computed(() => [
           <button v-for="d in DESTINOS" :key="d.id" class="op" :class="{ sel: destino === d.id }" @click="destino = d.id"><strong>{{ d.nome }}</strong><small>{{ d.desc }}</small></button>
         </div>
         <div class="agendas">
-          <span class="rot">Frequência</span>
+          <span class="rot">{{ $t('Frequência') }}</span>
           <button v-for="[a] in AGENDAS" :key="a" class="chip" :class="{ sel: agenda === a }" @click="agenda = a">{{ a }}</button>
         </div>
       </div>
@@ -251,16 +252,16 @@ const dica = computed(() => [
               <div class="linha"><span class="bol" /> <strong>{{ e.nome }}</strong></div>
               <small>{{ e.desc }}</small>
               <div class="barra"><span :style="{ width: (progresso[e.id] || 0) * 100 + '%' }" /></div>
-              <small class="st">{{ { pendente: 'Aguardando', executando: 'Rodando…', ok: 'Concluída' }[estado[e.id]] || 'Aguardando' }}</small>
+              <small class="st">{{ { pendente: $t('Aguardando'), executando: $t('Rodando…'), ok: $t('Concluída') }[estado[e.id]] || $t('Aguardando') }}</small>
             </div>
             <span v-if="i < etapas.length - 1" class="seta">→</span>
           </template>
         </div>
-        <pre class="log" aria-live="polite">{{ log.join('\n') || 'Preparando…' }}</pre>
+        <pre class="log" aria-live="polite">{{ log.join('\n') || $t('Preparando…') }}</pre>
         <div class="linha">
-          <span class="muted pequeno">{{ agenda === 'Só quando eu pedir' ? 'Roda quando você pedir.' : `Próximas execuções: ${agenda.toLowerCase()}, sozinhas.` }}</span>
+          <span class="muted pequeno">{{ agenda === $t('Só quando eu pedir') ? $t('Roda quando você pedir.') : $t('Próximas execuções: {v0}, sozinhas.', { v0: (agenda.toLowerCase()) }) }}</span>
           <span class="espaco" />
-          <button class="btn" :disabled="rodando" @click="rodar">{{ rodando ? 'Rodando…' : 'Rodar de novo' }}</button>
+          <button class="btn" :disabled="rodando" @click="rodar">{{ rodando ? $t('Rodando…') : $t('Rodar de novo') }}</button>
         </div>
       </div>
 
@@ -268,43 +269,43 @@ const dica = computed(() => [
       <div v-else class="resultado">
         <div class="grade-res">
           <div class="cartao cartao-in">
-            <small class="rot">Pronto para consultar</small>
-            <h4>Faturamento por mês</h4>
+            <small class="rot">{{ $t('Pronto para consultar') }}</small>
+            <h4>{{ $t('Faturamento por mês') }}</h4>
             <div class="grafico">
               <div v-for="[m, v] in VENDAS" :key="m" class="col"><span class="valor">{{ v }}k</span><span class="b" :style="{ height: (v / maxVenda) * 100 + '%' }" /><small>{{ m }}</small></div>
             </div>
-            <small class="muted">Do ERP para o relatório, sem planilha no meio. Também serve para BI e IA.</small>
+            <small class="muted">{{ $t('Do ERP para o relatório, sem planilha no meio. Também serve para BI e IA.') }}</small>
           </div>
           <div class="cel">
             <div class="tela">
-              <small class="app">DED AI Hub · agora</small>
-              <strong>Concluído: {{ fonte?.nome || 'ERP da empresa' }}</strong>
-              <span>{{ fmt(totalLinhas) }} linhas atualizadas</span>
+              <small class="app">{{ $t('DED AI Hub · agora') }}</small>
+              <strong>{{ $t('Concluído: {p0}', { p0: (fonte?.nome || $t('ERP da empresa')) }) }}</strong>
+              <span>{{ $t('{p0} linhas atualizadas', { p0: (fmt(totalLinhas)) }) }}</span>
             </div>
             <div class="tela alerta-cel">
-              <small class="app">DED AI Hub · ontem</small>
-              <strong>Falhou: CRM comercial</strong>
-              <span>Senha alterada na origem. Atualize o acesso.</span>
+              <small class="app">{{ $t('DED AI Hub · ontem') }}</small>
+              <strong>{{ $t('Falhou: CRM comercial') }}</strong>
+              <span>{{ $t('Senha alterada na origem. Atualize o acesso.') }}</span>
             </div>
-            <small class="muted">Alertas no celular quando algo falha e quando volta.</small>
+            <small class="muted">{{ $t('Alertas no celular quando algo falha e quando volta.') }}</small>
           </div>
         </div>
         <div class="fim">
           <div>
-            <h4>Isso é o que fazemos todo dia, com os dados da sua empresa.</h4>
-            <p class="muted">Você manda o acesso; a DED AI configura, acompanha e resolve. Você acompanha tudo pelo painel.</p>
+            <h4>{{ $t('Isso é o que fazemos todo dia, com os dados da sua empresa.') }}</h4>
+            <p class="muted">{{ $t('Você manda o acesso; a DED AI configura, acompanha e resolve. Você acompanha tudo pelo painel.') }}</p>
           </div>
           <div class="linha botoes">
-            <button class="btn" @click="recomecar">Ver de novo</button>
-            <a :href="props.linkZap('Olá! Vi a demonstração do Hub e quero integrar os dados da minha empresa.')" target="_blank" rel="noopener" class="btn btn-primario" @click="emit('contato', 'demo')">Quero a minha integração</a>
+            <button class="btn" @click="recomecar">{{ $t('Ver de novo') }}</button>
+            <a :href="props.linkZap($t('Olá! Vi a demonstração do Hub e quero integrar os dados da minha empresa.'))" target="_blank" rel="noopener" class="btn btn-primario" @click="emit('contato', 'demo')">{{ $t('Quero a minha integração') }}</a>
           </div>
         </div>
       </div>
 
       <div v-if="passo < 6" class="nav">
-        <button v-if="passo > 0" class="btn" @click="passo--">Voltar</button>
+        <button v-if="passo > 0" class="btn" @click="passo--">{{ $t('Voltar') }}</button>
         <span class="espaco" />
-        <button class="btn btn-primario" :disabled="!podeAvancar" @click="ir(passo + 1)">{{ passo === 4 ? 'Rodar a integração' : passo === 5 ? 'Ver os dados prontos' : 'Continuar' }}</button>
+        <button class="btn btn-primario" :disabled="!podeAvancar" @click="ir(passo + 1)">{{ passo === 4 ? $t('Rodar a integração') : passo === 5 ? $t('Ver os dados prontos') : $t('Continuar') }}</button>
       </div>
     </div>
   </div>

@@ -1,22 +1,23 @@
 <script setup>
 // Seção da edição Community (código aberto) na landing do Hub.
 import { ref } from 'vue'
+import { t as $t } from '../i18n.js'
 
 const emit = defineEmits(['contato'])
 const REPO = 'https://github.com/DED-AI-Systems/ded-ai-dlh-hub-open-source'
 const DOCKER = 'https://hub.docker.com/r/dedaisystems/ded-ai-hub-web'
 const PASSOS = [
-  { cmd: 'git clone https://github.com/DED-AI-Systems/ded-ai-dlh-hub-open-source', t: 'Baixe o projeto' },
-  { cmd: 'cd ded-ai-dlh-hub-open-source && ./configurar.sh', t: 'Gere senhas e chaves (pergunta só o e-mail do admin)' },
-  { cmd: 'docker compose up -d', t: 'Suba banco, login, painel e worker juntos' },
+  { cmd: 'git clone https://github.com/DED-AI-Systems/ded-ai-dlh-hub-open-source', t: $t('Baixe o projeto') },
+  { cmd: 'cd ded-ai-dlh-hub-open-source && ./configurar.sh', t: $t('Gere senhas e chaves (pergunta só o e-mail do admin)') },
+  { cmd: 'docker compose up -d', t: $t('Suba banco, login, painel e worker juntos') },
 ]
 const INCLUI = [
-  { t: 'Painel completo', d: 'O mesmo da nuvem: fontes, destinos, conexões, agenda, histórico e logs.' },
-  { t: 'Todos os conectores', d: 'Bancos, planilhas e arquivos, APIs REST e os conectores do catálogo.' },
-  { t: 'LGPD de fábrica', d: 'CPF, e-mail, telefone e nome detectados e pseudonimizados antes de gravar.' },
-  { t: 'Seus dados não saem', d: 'Tudo roda no seu servidor ou na sua conta AWS. A DED AI não vê nada.' },
-  { t: 'Sem créditos', d: 'Até 10 conexões e 5 usuários, com linhas e execuções ilimitadas. Você só paga a máquina.' },
-  { t: 'Download e diagrama', d: 'Veja o caminho de cada dado e baixe em CSV, Excel ou Parquet.' },
+  { t: $t('Painel completo'), d: $t('O mesmo da nuvem: fontes, destinos, conexões, agenda, histórico e logs.') },
+  { t: $t('Todos os conectores'), d: $t('Bancos, planilhas e arquivos, APIs REST e os conectores do catálogo.') },
+  { t: $t('LGPD de fábrica'), d: $t('CPF, e-mail, telefone e nome detectados e pseudonimizados antes de gravar.') },
+  { t: $t('Seus dados não saem'), d: $t('Tudo roda no seu servidor ou na sua conta AWS. A DED AI não vê nada.') },
+  { t: $t('Sem créditos'), d: $t('Até 10 conexões e 5 usuários, com linhas e execuções ilimitadas. Você só paga a máquina.') },
+  { t: $t('Download e diagrama'), d: $t('Veja o caminho de cada dado e baixe em CSV, Excel ou Parquet.') },
 ]
 const copiado = ref(-1)
 async function copiar(i, t) {
@@ -29,32 +30,31 @@ async function copiar(i, t) {
     <div class="conteiner">
       <div class="topo-c">
         <div>
-          <span class="etq">Código aberto · licença Elastic 2.0</span>
-          <h2>Comece grátis com o <em>Community</em>, no seu servidor</h2>
-          <p class="sub">A edição aberta do DED AI Hub tem o núcleo completo para uma empresa: as mesmas integrações, o mesmo painel e a
-            mesma proteção de dados pessoais. Instala em 5 minutos numa máquina pequena da AWS, sem cartão e sem falar com ninguém.</p>
+          <span class="etq">{{ $t('Código aberto · licença Elastic 2.0') }}</span>
+          <h2>{{ $t('Comece grátis com o') }} <em>{{ $t('Community') }}</em>{{ $t(', no seu servidor') }}</h2>
+          <p class="sub">{{ $t('A edição aberta do DED AI Hub tem o núcleo completo para uma empresa: as mesmas integrações, o mesmo painel e a mesma proteção de dados pessoais. Instala em 5 minutos numa máquina pequena da AWS, sem cartão e sem falar com ninguém.') }}</p>
           <div class="ctas-c">
-            <a :href="REPO" target="_blank" rel="noopener" class="btn btn-primario grande" @click="emit('contato', 'community-github')">Ver no GitHub</a>
-            <a :href="DOCKER" target="_blank" rel="noopener" class="btn grande" @click="emit('contato', 'community-docker')">Imagens no Docker Hub</a>
+            <a :href="REPO" target="_blank" rel="noopener" class="btn btn-primario grande" @click="emit('contato', 'community-github')">{{ $t('Ver no GitHub') }}</a>
+            <a :href="DOCKER" target="_blank" rel="noopener" class="btn grande" @click="emit('contato', 'community-docker')">{{ $t('Imagens no Docker Hub') }}</a>
           </div>
           <ul class="selos">
-            <li>2 vCPU · 2 GB (t3.small)</li><li>Docker 24+</li><li>amd64 e arm64</li><li>Versões 1.0.x</li>
+            <li>{{ $t('2 vCPU · 2 GB (t3.small)') }}</li><li>{{ $t('Docker 24+') }}</li><li>{{ $t('amd64 e arm64') }}</li><li>{{ $t('Versões 1.0.x') }}</li>
           </ul>
         </div>
-        <img src="/img/community-painel.png" alt="Painel do DED AI Hub Community com o diagrama de uma conexão" class="print" loading="lazy" width="1200" height="760" />
+        <img src="/img/community-painel.png" :alt="$t('Painel do DED AI Hub Community com o diagrama de uma conexão')" class="print" loading="lazy" width="1200" height="760" />
       </div>
 
       <div class="duas">
-        <div class="cartao terminal" aria-label="Instalação em três comandos">
-          <div class="barra"><i /><i /><i /><span>instalar no Linux</span></div>
+        <div class="cartao terminal" :aria-label="$t('Instalação em três comandos')">
+          <div class="barra"><i /><i /><i /><span>{{ $t('instalar no Linux') }}</span></div>
           <ol>
             <li v-for="(p, i) in PASSOS" :key="i">
               <small># {{ p.t }}</small>
               <div class="linha-cmd"><code>$ {{ p.cmd }}</code>
-                <button class="copiar" :aria-label="'Copiar: ' + p.cmd" @click="copiar(i, p.cmd)">{{ copiado === i ? 'Copiado' : 'Copiar' }}</button></div>
+                <button class="copiar" :aria-label="$t('Copiar: {cmd}', { cmd: p.cmd })" @click="copiar(i, p.cmd)">{{ copiado === i ? $t('Copiado') : $t('Copiar') }}</button></div>
             </li>
           </ol>
-          <p class="pronto">✓ Painel em <code>http://seu-servidor:8080</code> · entre com o e-mail do admin</p>
+          <p class="pronto">{{ $t('✓ Painel em') }} <code>http://seu-servidor:8080</code> {{ $t('· entre com o e-mail do admin') }}</p>
         </div>
         <div class="inclui">
           <div v-for="i in INCLUI" :key="i.t" class="item"><h3>{{ i.t }}</h3><p>{{ i.d }}</p></div>
@@ -62,17 +62,16 @@ async function copiar(i, t) {
       </div>
 
       <div class="cartao comparar">
-        <div><h3>Quando vale passar para um plano pago</h3>
-          <p>O Community não tem suporte da DED AI: instalação, atualização e problemas ficam com o seu time. Quando a operação crescer,
-            é só trocar o plano. Com a chave de licença no <code>.env</code>, os recursos aparecem sem reinstalar.</p></div>
+        <div><h3>{{ $t('Quando vale passar para um plano pago') }}</h3>
+          <p>{{ $t('O Community não tem suporte da DED AI: instalação, atualização e problemas ficam com o seu time. Quando a operação crescer, é só trocar o plano. Com a chave de licença no') }} <code>.env</code>{{ $t(', os recursos aparecem sem reinstalar.') }}</p></div>
         <ul>
-          <li><b>Construtor com IA</b> para conectar sistemas que ainda não estão no catálogo</li>
-          <li><b>Usuários e conexões sem limite</b>, numa instalação só para todas as equipes</li>
-          <li><b>Hierarquia completa</b> com Tech lead e <b>várias organizações</b></li>
-          <li><b>Lakehouse DED AI</b> e fontes públicas do Brasil prontas</li>
-          <li><b>Suporte com prazo</b> e SLA de 99,9% no Enterprise</li>
+          <li><b>{{ $t('Construtor com IA') }}</b> {{ $t('para conectar sistemas que ainda não estão no catálogo') }}</li>
+          <li><b>{{ $t('Usuários e conexões sem limite') }}</b>{{ $t(', numa instalação só para todas as equipes') }}</li>
+          <li><b>{{ $t('Hierarquia completa') }}</b> {{ $t('com Tech lead e') }} <b>{{ $t('várias organizações') }}</b></li>
+          <li><b>{{ $t('Lakehouse DED AI') }}</b> {{ $t('e fontes públicas do Brasil prontas') }}</li>
+          <li><b>{{ $t('Suporte com prazo') }}</b> {{ $t('e SLA de 99,9% no Enterprise') }}</li>
         </ul>
-        <a href="#precos" class="btn">Comparar planos</a>
+        <a href="#precos" class="btn">{{ $t('Comparar planos') }}</a>
       </div>
     </div>
   </section>

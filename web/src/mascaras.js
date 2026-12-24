@@ -1,3 +1,4 @@
+import { t as $t } from './i18n.js'
 // Máscaras e validação dos campos brasileiros (CPF/CNPJ, telefone, CEP, UF...).
 // Uso: <input v-model="org.documento" v-mascara="'cpfcnpj'" />
 // A diretiva formata enquanto digita (e o valor que veio do banco) e ajusta teclado e tamanho.
@@ -17,7 +18,7 @@ export const FORMATOS = {
   cnpj: { fmt: (v) => aplicar(so(v).slice(0, 14), '##.###.###/####-##'), modo: 'numeric', max: 18, ph: '00.000.000/0000-00' },
   cpfcnpj: {
     fmt: (v) => { const d = so(v).slice(0, 14); return d.length <= 11 ? aplicar(d, '###.###.###-##') : aplicar(d, '##.###.###/####-##') },
-    modo: 'numeric', max: 18, ph: 'CPF ou CNPJ',
+    modo: 'numeric', max: 18, ph: $t('CPF ou CNPJ'),
   },
   telefone: {
     fmt: (v) => { const d = so(v).slice(0, 11); return d.length <= 10 ? aplicar(d, '(##) ####-####') : aplicar(d, '(##) #####-####') },
@@ -26,7 +27,7 @@ export const FORMATOS = {
   cep: { fmt: (v) => aplicar(so(v).slice(0, 8), '#####-###'), modo: 'numeric', max: 9, ph: '00000-000' },
   uf: { fmt: (v) => String(v ?? '').replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase(), modo: 'text', max: 2, ph: 'MG' },
   numero: { fmt: (v) => String(v ?? '').replace(/[^0-9a-zA-Z/ -]/g, '').slice(0, 10).toUpperCase(), modo: 'text', max: 10, ph: '123' },
-  inscricao: { fmt: (v) => String(v ?? '').replace(/[^0-9.\-/]/g, '').slice(0, 20), modo: 'numeric', max: 20, ph: 'só números' },
+  inscricao: { fmt: (v) => String(v ?? '').replace(/[^0-9.\-/]/g, '').slice(0, 20), modo: 'numeric', max: 20, ph: $t('só números') },
 }
 
 function formatar(el, tipo) {
@@ -75,11 +76,11 @@ export function validar(campos) {
     const v = String(valor ?? '').trim()
     if (!v) continue
     const d = so(v)
-    if (tipo === 'cpfcnpj' && !(d.length === 11 ? cpfValido(d) : d.length === 14 && cnpjValido(d))) return `${nome}: CPF ou CNPJ inválido.`
-    if (tipo === 'telefone' && !(d.length === 10 || d.length === 11)) return `${nome}: informe DDD e número.`
-    if (tipo === 'cep' && d.length !== 8) return `${nome}: o CEP tem 8 números.`
-    if (tipo === 'uf' && !UFS.includes(v.toUpperCase())) return `${nome}: UF inválida.`
-    if (tipo === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return `${nome}: e-mail inválido.`
+    if (tipo === 'cpfcnpj' && !(d.length === 11 ? cpfValido(d) : d.length === 14 && cnpjValido(d))) return $t('{v0}: CPF ou CNPJ inválido.', { v0: (nome) })
+    if (tipo === 'telefone' && !(d.length === 10 || d.length === 11)) return $t('{v0}: informe DDD e número.', { v0: (nome) })
+    if (tipo === 'cep' && d.length !== 8) return $t('{v0}: o CEP tem 8 números.', { v0: (nome) })
+    if (tipo === 'uf' && !UFS.includes(v.toUpperCase())) return $t('{v0}: UF inválida.', { v0: (nome) })
+    if (tipo === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return $t('{v0}: e-mail inválido.', { v0: (nome) })
   }
   return ''
 }

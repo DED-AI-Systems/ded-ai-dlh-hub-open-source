@@ -8,6 +8,7 @@ import Cabecalho from '../../components/Cabecalho.vue'
 import StatusExecucao from '../../components/StatusExecucao.vue'
 import { db, fmt, supabase, AGENDAS } from '../../supabase.js'
 import { store } from '../../store.js'
+import { t as $t } from '../../i18n.js'
 
 const processos = ref([])
 const execucoes = ref([])
@@ -52,7 +53,7 @@ async function carregarEtapas(execId) {
 const daProcesso = (p) => execucoes.value.filter(e => e.processo_id === p.id)
 const ultima = (p) => daProcesso(p)[0]
 const emAndamento = (p) => daProcesso(p).some(e => ['pendente', 'executando'].includes(e.status))
-const agendaTxt = (p) => (p.pausado ? 'Pausado' : AGENDAS.find(a => a.cron === p.agenda)?.label || (p.agenda ? `cron ${p.agenda}` : 'Só manual'))
+const agendaTxt = (p) => (p.pausado ? $t('Pausado') : AGENDAS.find(a => a.cron === p.agenda)?.label || (p.agenda ? `cron ${p.agenda}` : $t('Só manual')))
 const sucesso = (p) => {
   const fim = daProcesso(p).filter(e => ['ok', 'falhou'].includes(e.status)).slice(0, 20)
   return fim.length ? Math.round((fim.filter(e => e.status === 'ok').length / fim.length) * 100) : null
@@ -68,7 +69,7 @@ async function rodar(p) {
   erro.value = ''; ok.value = ''; ocupado.value = p.id
   try {
     const id = await db.rpc('rodar_processo', { p_processo: p.id })
-    ok.value = `${p.nome}: execução na fila. Começa em até um minuto.`
+    ok.value = $t('{v0}: execução na fila. Começa em até um minuto.', { v0: (p.nome) })
     aberto.value = p.id; await carregar(); abrirExec(id)
   } catch (e) { erro.value = e.message } finally { ocupado.value = '' }
 }
@@ -76,7 +77,7 @@ async function pausar(p) {
   erro.value = ''; ok.value = ''; ocupado.value = p.id
   try {
     await db.rpc('pausar_processo', { p_processo: p.id, p_pausar: !p.pausado })
-    ok.value = p.pausado ? `${p.nome} voltou para a agenda.` : `${p.nome} pausado: não roda mais pela agenda (Rodar agora continua funcionando).`
+    ok.value = p.pausado ? $t('{v0} voltou para a agenda.', { v0: (p.nome) }) : $t('{v0} pausado: não roda mais pela agenda (Rodar agora continua funcionando).', { v0: (p.nome) })
     await carregar()
   } catch (e) { erro.value = e.message } finally { ocupado.value = '' }
 }
@@ -86,7 +87,7 @@ function abrirExec(id) {
   if (execAberta.value) carregarEtapas(id)
 }
 const MAP_ETAPA = { ok: 'ok', falhou: 'erro', executando: 'info', pendente: '', pulada: '' }
-const NOME_STATUS_ETAPA = { ok: 'Concluída', falhou: 'Falhou', executando: 'Em andamento', pendente: 'Aguardando', pulada: 'Pulada' }
+const NOME_STATUS_ETAPA = { ok: $t('Concluída'), falhou: $t('Falhou'), executando: $t('Em andamento'), pendente: $t('Aguardando'), pulada: $t('Pulada') }
 
 watch(publicos, () => { aberto.value = null; execAberta.value = null; carregando.value = true; carregar() })
 onMounted(() => { carregar(); timer = setInterval(carregar, 8000) })
@@ -95,21 +96,21 @@ onUnmounted(() => clearInterval(timer))
 
 <template>
   <section>
-    <Cabecalho titulo="Processos" subtitulo="Cada conexão vira um processo automático: leitura, organização e entrega, com o andamento de cada etapa.">
-      <label v-if="store.superAdmin && store.nuvem" class="linha alternar"><input v-model="publicos" type="checkbox" /> Fontes públicas da DED AI</label>
+    <Cabecalho :titulo="$t('Processos')" :subtitulo="$t('Cada conexão vira um processo automático: leitura, organização e entrega, com o andamento de cada etapa.')">
+      <label v-if="store.superAdmin && store.nuvem" class="linha alternar"><input v-model="publicos" type="checkbox" /> {{ $t('Fontes públicas da DED AI') }}</label>
     </Cabecalho>
     <p v-if="erro" class="alerta">{{ erro }}</p>
     <p v-if="ok" class="alerta ok">{{ ok }}</p>
 
     <div v-if="!carregando && !processos.length" class="cartao vazio">
-      <h3>Nenhum processo ainda</h3>
-      <p>Cada conexão criada vira um processo aqui, sozinha. <router-link to="/app/conexoes">Ir para Conexões</router-link></p>
+      <h3>{{ $t('Nenhum processo ainda') }}</h3>
+      <p>{{ $t('Cada conexão criada vira um processo aqui, sozinha.') }} <router-link to="/app/conexoes">{{ $t('Ir para Conexões') }}</router-link></p>
     </div>
 
     <template v-else-if="processos.length">
       <p v-if="store.nuvem" class="muted pequeno estado-orq">
         <span class="ponto-orq" :class="{ on: conectado }" />
-        {{ conectado ? 'Orquestrador sincronizado com o Hub' : 'Aguardando o orquestrador ler os processos (até alguns minutos depois de criar ou mudar uma conexão)' }}
+        {{ conectado ? $t('Orquestrador sincronizado com o Hub') : $t('Aguardando o orquestrador ler os processos (até alguns minutos depois de criar ou mudar uma conexão)') }}
       </p>
       <div v-for="p in processos" :key="p.id" class="cartao processo" :class="{ aberto: aberto === p.id }">
         <div class="cab clicavel" @click="aberto = aberto === p.id ? null : p.id">
@@ -117,13 +118,13 @@ onUnmounted(() => clearInterval(timer))
             <strong>{{ p.nome }}</strong>
             <small class="muted">{{ p.descricao || etapasDe(p).map(e => ETAPAS[e]?.nome || e).join(' → ') }}</small>
           </div>
-          <div class="dado"><small class="muted">Agenda</small><span>{{ agendaTxt(p) }}</span></div>
-          <div class="dado"><small class="muted">Última</small><span class="linha"><StatusExecucao :execucao="ultima(p)" /><small class="muted">{{ fmt.relativo(ultima(p)?.criada_em) }}</small></span></div>
-          <div class="dado"><small class="muted">Sucesso (20 últ.)</small><span>{{ sucesso(p) === null ? '—' : sucesso(p) + '%' }}</span></div>
-          <div v-if="!store.semCreditos && p.conexao_id && custos[p.conexao_id] !== undefined" class="dado"><small class="muted">Por execução</small><span>{{ fmt.num(custos[p.conexao_id]) }} crédito{{ custos[p.conexao_id] === 1 ? '' : 's' }}</span></div>
+          <div class="dado"><small class="muted">{{ $t('Agenda') }}</small><span>{{ agendaTxt(p) }}</span></div>
+          <div class="dado"><small class="muted">{{ $t('Última') }}</small><span class="linha"><StatusExecucao :execucao="ultima(p)" /><small class="muted">{{ fmt.relativo(ultima(p)?.criada_em) }}</small></span></div>
+          <div class="dado"><small class="muted">{{ $t('Sucesso (20 últ.)') }}</small><span>{{ sucesso(p) === null ? '—' : sucesso(p) + '%' }}</span></div>
+          <div v-if="!store.semCreditos && p.conexao_id && custos[p.conexao_id] !== undefined" class="dado"><small class="muted">{{ $t('Por execução') }}</small><span>{{ $t('{p0} crédito{p1}', { p0: (fmt.num(custos[p.conexao_id])), p1: (custos[p.conexao_id] === 1 ? '' : 's') }) }}</span></div>
           <div class="acoes" @click.stop>
-            <button v-if="podeRodar" class="btn btn-p btn-primario" :disabled="ocupado === p.id || emAndamento(p)" @click="rodar(p)">{{ emAndamento(p) ? 'Rodando…' : 'Rodar agora' }}</button>
-            <button v-if="podePausar" class="btn btn-p" :disabled="ocupado === p.id" @click="pausar(p)">{{ p.pausado ? 'Retomar' : 'Pausar' }}</button>
+            <button v-if="podeRodar" class="btn btn-p btn-primario" :disabled="ocupado === p.id || emAndamento(p)" @click="rodar(p)">{{ emAndamento(p) ? $t('Rodando…') : $t('Rodar agora') }}</button>
+            <button v-if="podePausar" class="btn btn-p" :disabled="ocupado === p.id" @click="pausar(p)">{{ p.pausado ? $t('Retomar') : $t('Pausar') }}</button>
           </div>
         </div>
 
@@ -135,13 +136,13 @@ onUnmounted(() => clearInterval(timer))
             </template>
           </div>
           <table v-if="daProcesso(p).length" class="tabela">
-            <thead><tr><th>Execução</th><th>Status</th><th>Origem</th><th>Duração</th><th>Linhas</th><th v-if="comCreditos">Créditos</th></tr></thead>
+            <thead><tr><th>{{ $t('Execução') }}</th><th>{{ $t('Status') }}</th><th>{{ $t('Origem') }}</th><th>{{ $t('Duração') }}</th><th>{{ $t('Linhas') }}</th><th v-if="comCreditos">{{ $t('Créditos') }}</th></tr></thead>
             <tbody>
               <template v-for="e in daProcesso(p).slice(0, 15)" :key="e.id">
                 <tr class="clicavel" :class="{ sel: execAberta === e.id }" @click="abrirExec(e.id)">
                   <td>{{ fmt.data(e.criada_em) }}</td>
                   <td><StatusExecucao :execucao="e" /></td>
-                  <td class="muted">{{ { manual: 'Rodar agora', agenda: 'Agenda', api: 'API' }[e.gatilho] || e.gatilho }}</td>
+                  <td class="muted">{{ { manual: $t('Rodar agora'), agenda: $t('Agenda'), api: 'API' }[e.gatilho] || e.gatilho }}</td>
                   <td class="muted">{{ fmt.duracao(e.iniciada_em, e.finalizada_em) }}</td>
                   <td>{{ fmt.num(e.linhas) }}</td>
                   <td v-if="comCreditos" class="muted">{{ Number(e.custo_creditos) ? (['falhou', 'cancelada'].includes(e.status) ? 'estornado' : fmt.num(e.custo_creditos)) : '—' }}</td>
@@ -156,24 +157,24 @@ onUnmounted(() => clearInterval(timer))
                           <strong>{{ ETAPAS[et.etapa]?.nome || et.etapa }}</strong>
                           <span class="selo" :class="MAP_ETAPA[et.status]">{{ NOME_STATUS_ETAPA[et.status] || et.status }}</span>
                           <span class="espaco" />
-                          <small class="muted">{{ fmt.duracao(et.iniciada_em, et.finalizada_em) }}<template v-if="et.linhas"> · {{ fmt.num(et.linhas) }} linhas</template><template v-if="et.tentativa > 1"> · tentativa {{ et.tentativa }}</template></small>
-                          <button v-if="et.log || et.erro" class="btn btn-link btn-p" @click="logAberto = logAberto === e.id + et.etapa ? null : e.id + et.etapa">{{ logAberto === e.id + et.etapa ? 'Esconder log' : 'Ver log' }}</button>
+                          <small class="muted">{{ fmt.duracao(et.iniciada_em, et.finalizada_em) }}<template v-if="et.linhas"> {{ $t('· {p0} linhas', { p0: (fmt.num(et.linhas)) }) }}</template><template v-if="et.tentativa > 1"> {{ $t('· tentativa {p0}', { p0: (et.tentativa) }) }}</template></small>
+                          <button v-if="et.log || et.erro" class="btn btn-link btn-p" @click="logAberto = logAberto === e.id + et.etapa ? null : e.id + et.etapa">{{ logAberto === e.id + et.etapa ? $t('Esconder log') : $t('Ver log') }}</button>
                         </div>
                         <p v-if="et.erro && store.superAdmin" class="erro-etapa">{{ erroAmigavel(et.erro).mensagem }}</p>
-                        <p v-else-if="et.status === 'executando' && et.tentativa > 1" class="muted pequeno">Tentando de novo.</p>
-                        <pre v-if="logAberto === e.id + et.etapa" class="log">{{ et.log || 'Sem log.' }}</pre>
+                        <p v-else-if="et.status === 'executando' && et.tentativa > 1" class="muted pequeno">{{ $t('Tentando de novo.') }}</p>
+                        <pre v-if="logAberto === e.id + et.etapa" class="log">{{ et.log || $t('Sem log.') }}</pre>
                         <div v-if="et.detalhe && Object.keys(et.detalhe).length && logAberto === e.id + et.etapa" class="streams">
-                          <span v-for="(d, s) in et.detalhe" :key="s" class="selo">{{ s }}: {{ fmt.num(d.linhas) }} linhas</span>
+                          <span v-for="(d, s) in et.detalhe" :key="s" class="selo">{{ $t('{p0}: {p1} linhas', { p0: (s), p1: (fmt.num(d.linhas)) }) }}</span>
                         </div>
                       </div>
-                      <p v-if="!(etapas[e.id] || []).length" class="muted pequeno">{{ e.status === 'pendente' ? 'Na fila: o orquestrador começa em até um minuto.' : (store.nuvem ? 'Sem etapas registradas (execução feita fora do orquestrador).' : 'Sincronização feita pelo worker: leitura, LGPD e gravação num passo só. Detalhes na página da conexão.') }}</p>
+                      <p v-if="!(etapas[e.id] || []).length" class="muted pequeno">{{ e.status === 'pendente' ? $t('Na fila: o orquestrador começa em até um minuto.') : (store.nuvem ? $t('Sem etapas registradas (execução feita fora do orquestrador).') : $t('Sincronização feita pelo worker: leitura, LGPD e gravação num passo só. Detalhes na página da conexão.')) }}</p>
                     </div>
                   </td>
                 </tr>
               </template>
             </tbody>
           </table>
-          <p v-else class="muted">Ainda não rodou. {{ podeRodar ? 'Use "Rodar agora" para a primeira execução.' : '' }}</p>
+          <p v-else class="muted">{{ $t('Ainda não rodou. {p0}', { p0: (podeRodar ? $t('Use "Rodar agora" para a primeira execução.') : '') }) }}</p>
         </div>
       </div>
     </template>

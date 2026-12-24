@@ -1,22 +1,22 @@
 <script setup>
 import { POLITICAS } from '../supabase.js'
+import { t as $t } from '../i18n.js'
 defineProps({ politica: String, excecoes: Object, somenteLeitura: Boolean })
 const emit = defineEmits(['update:politica', 'update:excecoes'])
 </script>
 <template>
   <div>
-    <p class="muted pequeno intro">O Hub detecta CPF, CNPJ, e-mail, telefone, nome, endereço e data de nascimento em cada sincronização
-      e aplica a regra abaixo antes de gravar no destino (LGPD).</p>
+    <p class="muted pequeno intro">{{ $t('O Hub detecta CPF, CNPJ, e-mail, telefone, nome, endereço e data de nascimento em cada sincronização e aplica a regra abaixo antes de gravar no destino (LGPD).') }}</p>
     <label v-for="(txt, k) in POLITICAS" :key="k" class="opcao" :class="{ sel: politica === k }">
       <input type="radio" :value="k" :checked="politica === k" :disabled="somenteLeitura" @change="emit('update:politica', k)" />
       <span>{{ txt }}</span>
     </label>
     <label class="campo exc">
-      <span>Exceções por coluna <em class="muted">(opcional)</em></span>
+      <span>{{ $t('Exceções por coluna') }} <em class="muted">{{ $t('(opcional)') }}</em></span>
       <textarea :value="Object.entries(excecoes || {}).map(([c, p]) => `${c}=${p}`).join('\n')" :disabled="somenteLeitura"
         placeholder="vendas.clientes.email=keep&#10;vendas.clientes.cpf=drop"
         @change="emit('update:excecoes', Object.fromEntries($event.target.value.split('\n').map(l => l.split('=').map(x => x.trim())).filter(([c, p]) => c && POLITICAS[p])))" />
-      <small>Uma por linha: stream.coluna=keep|mask|hash|drop</small>
+      <small>{{ $t('Uma por linha: stream.coluna=keep|mask|hash|drop') }}</small>
     </label>
   </div>
 </template>

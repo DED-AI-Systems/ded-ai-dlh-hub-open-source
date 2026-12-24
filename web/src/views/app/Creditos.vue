@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from 'vue'
 import Cabecalho from '../../components/Cabecalho.vue'
 import { db, fmt, supabase } from '../../supabase.js'
 import { store } from '../../store.js'
+import { t as $t, LOCALE } from '../../i18n.js'
 
 const resumo = ref(null)
 const extrato = ref([])
@@ -18,8 +19,8 @@ const ok = ref('')
 const carregando = ref(true)
 
 const TIPOS = {
-  plano: 'Créditos do plano', compra: 'Compra', bonus: 'Bônus', ajuste: 'Ajuste',
-  execucao: 'Execução', estorno: 'Estorno', expiracao: 'Expiração',
+  plano: $t('Créditos do plano'), compra: $t('Compra'), bonus: $t('Bônus'), ajuste: $t('Ajuste'),
+  execucao: $t('Execução'), estorno: $t('Estorno'), expiracao: $t('Expiração'),
 }
 async function carregar() {
   erro.value = ''
@@ -56,7 +57,7 @@ async function lancar() {
     const saldo = await db.rpc('adicionar_creditos', {
       p_org: store.orgId, p_creditos: Number(lancamento.value.creditos), p_tipo: lancamento.value.tipo, p_descricao: lancamento.value.descricao,
     })
-    ok.value = `Lançado. Saldo agora: ${fmt.num(saldo)} créditos.`
+    ok.value = $t('Lançado. Saldo agora: {v0} créditos.', { v0: (fmt.num(saldo)) })
     lancamento.value = { creditos: null, tipo: 'compra', descricao: '' }
     await carregar()
   } catch (e) { erro.value = e.message }
@@ -64,12 +65,12 @@ async function lancar() {
 async function salvarPlano(p) {
   erro.value = ''; ok.value = ''
   const { error } = await supabase.from('planos').update({ creditos_mensais: Number(p.creditos_mensais), preco_credito: Number(p.preco_credito) }).eq('id', p.id)
-  if (error) erro.value = error.message; else ok.value = `Plano ${p.nome} salvo. Vale a partir da próxima renovação.`
+  if (error) erro.value = error.message; else ok.value = $t('Plano {v0} salvo. Vale a partir da próxima renovação.', { v0: (p.nome) })
 }
 async function salvarPreco(p) {
   erro.value = ''; ok.value = ''
   const { error } = await supabase.from('precos').update({ creditos: Number(p.creditos), atualizado_em: new Date().toISOString() }).eq('chave', p.chave)
-  if (error) erro.value = error.message; else { ok.value = 'Preço salvo: vale para as próximas execuções.'; carregar() }
+  if (error) erro.value = error.message; else { ok.value = $t('Preço salvo: vale para as próximas execuções.'); carregar() }
 }
 const novoPreco = ref({ chave: '', creditos: null, descricao: '' })
 async function adicionarPreco() {
@@ -82,43 +83,43 @@ onMounted(carregar)
 
 <template>
   <section>
-    <Cabecalho titulo="Créditos" subtitulo="Cada execução de uma conexão consome créditos do plano. Execução que falha devolve os créditos." />
+    <Cabecalho :titulo="$t('Créditos')" :subtitulo="$t('Cada execução de uma conexão consome créditos do plano. Execução que falha devolve os créditos.')" />
     <p v-if="erro" class="alerta">{{ erro }}</p>
     <p v-if="ok" class="alerta ok">{{ ok }}</p>
 
     <div v-if="resumo" class="grade">
       <div class="cartao cartao-in destaque">
-        <small class="muted">Saldo</small>
+        <small class="muted">{{ $t('Saldo') }}</small>
         <div class="saldo" :class="{ baixo: Number(resumo.saldo) <= 0 }">{{ fmt.num(resumo.saldo) }}</div>
-        <small class="muted">créditos<template v-if="estimativa !== null"> · ~{{ fmt.num(estimativa) }} execuções</template></small>
+        <small class="muted">{{ $t('créditos') }}<template v-if="estimativa !== null"> {{ $t('· ~{p0} execuções', { p0: (fmt.num(estimativa)) }) }}</template></small>
       </div>
       <div class="cartao cartao-in">
-        <small class="muted">Plano</small>
+        <small class="muted">{{ $t('Plano') }}</small>
         <strong class="grande">{{ resumo.plano }}</strong>
-        <small class="muted">{{ fmt.num(resumo.creditos_mensais) }} créditos por mês · renova em {{ new Date(resumo.renova_em + 'T12:00').toLocaleDateString('pt-BR') }}</small>
+        <small class="muted">{{ $t('{p0} créditos por mês · renova em {p1}', { p0: (fmt.num(resumo.creditos_mensais)), p1: (new Date(resumo.renova_em + 'T12:00').toLocaleDateString(LOCALE)) }) }}</small>
       </div>
       <div class="cartao cartao-in">
-        <small class="muted">Consumo do mês</small>
+        <small class="muted">{{ $t('Consumo do mês') }}</small>
         <strong class="grande">{{ fmt.num(resumo.consumo_mes) }}</strong>
         <div class="barra"><span :style="{ width: usoPct + '%' }" :class="{ alto: usoPct >= 80 }" /></div>
-        <small class="muted">{{ usoPct }}% do plano · {{ fmt.num(resumo.execucoes_mes) }} execuções</small>
+        <small class="muted">{{ $t('{p0}% do plano · {p1} execuções', { p0: (usoPct), p1: (fmt.num(resumo.execucoes_mes)) }) }}</small>
       </div>
     </div>
-    <p v-if="resumo && Number(resumo.saldo) <= 0" class="alerta">Sem créditos: as conexões não rodam até a recarga. <a href="https://wa.me/5531983265605" target="_blank" rel="noopener">Falar com a DED AI</a></p>
+    <p v-if="resumo && Number(resumo.saldo) <= 0" class="alerta">{{ $t('Sem créditos: as conexões não rodam até a recarga.') }} <a href="https://wa.me/5531983265605" target="_blank" rel="noopener">{{ $t('Falar com a DED AI') }}</a></p>
 
     <div class="cartao" style="margin-top:16px">
-      <div class="cartao-in"><h3>Preço por execução de cada conexão</h3><p class="muted pequeno">Depende do tipo de fonte (arquivo, banco, API ou sistema) e de entregar num destino seu.</p></div>
+      <div class="cartao-in"><h3>{{ $t('Preço por execução de cada conexão') }}</h3><p class="muted pequeno">{{ $t('Depende do tipo de fonte (arquivo, banco, API ou sistema) e de entregar num destino seu.') }}</p></div>
       <table v-if="custos.length" class="tabela">
-        <thead><tr><th>Conexão</th><th>Créditos por execução</th></tr></thead>
+        <thead><tr><th>{{ $t('Conexão') }}</th><th>{{ $t('Créditos por execução') }}</th></tr></thead>
         <tbody><tr v-for="c in custos" :key="c.conexao_id"><td>{{ c.nome }}</td><td>{{ fmt.num(c.creditos) }}</td></tr></tbody>
       </table>
-      <p v-else class="cartao-in muted">Nenhuma conexão ainda.</p>
+      <p v-else class="cartao-in muted">{{ $t('Nenhuma conexão ainda.') }}</p>
     </div>
 
     <div v-if="store.podeOperar" class="cartao" style="margin-top:16px">
-      <div class="cartao-in"><h3>Extrato</h3></div>
+      <div class="cartao-in"><h3>{{ $t('Extrato') }}</h3></div>
       <table v-if="extrato.length" class="tabela">
-        <thead><tr><th>Quando</th><th>Movimento</th><th>Descrição</th><th class="dir">Créditos</th></tr></thead>
+        <thead><tr><th>{{ $t('Quando') }}</th><th>{{ $t('Movimento') }}</th><th>{{ $t('Descrição') }}</th><th class="dir">{{ $t('Créditos') }}</th></tr></thead>
         <tbody>
           <tr v-for="m in extrato" :key="m.id">
             <td class="muted">{{ fmt.data(m.em) }}</td>
@@ -128,51 +129,51 @@ onMounted(carregar)
           </tr>
         </tbody>
       </table>
-      <p v-else class="cartao-in muted">Sem movimentos.</p>
+      <p v-else class="cartao-in muted">{{ $t('Sem movimentos.') }}</p>
     </div>
 
     <template v-if="store.superAdmin">
-      <h2 class="secao">Equipe DED AI</h2>
+      <h2 class="secao">{{ $t('Equipe DED AI') }}</h2>
       <form class="cartao cartao-in lancar" @submit.prevent="lancar">
-        <h3>Lançar créditos em {{ store.org?.nome }}</h3>
+        <h3>{{ $t('Lançar créditos em {p0}', { p0: (store.org?.nome) }) }}</h3>
         <div class="linha campos">
-          <label class="campo"><span>Créditos</span><input v-model="lancamento.creditos" type="number" step="0.01" required /></label>
-          <label class="campo"><span>Tipo</span><select v-model="lancamento.tipo"><option value="compra">Compra</option><option value="bonus">Bônus</option><option value="ajuste">Ajuste (+/-)</option></select></label>
-          <label class="campo cresce"><span>Descrição</span><input v-model="lancamento.descricao" placeholder="Pacote extra dezembro" /></label>
-          <button class="btn btn-primario">Lançar</button>
+          <label class="campo"><span>{{ $t('Créditos') }}</span><input v-model="lancamento.creditos" type="number" step="0.01" required /></label>
+          <label class="campo"><span>{{ $t('Tipo') }}</span><select v-model="lancamento.tipo"><option value="compra">{{ $t('Compra') }}</option><option value="bonus">{{ $t('Bônus') }}</option><option value="ajuste">{{ $t('Ajuste (+/-)') }}</option></select></label>
+          <label class="campo cresce"><span>{{ $t('Descrição') }}</span><input v-model="lancamento.descricao" :placeholder="$t('Pacote extra dezembro')" /></label>
+          <button class="btn btn-primario">{{ $t('Lançar') }}</button>
         </div>
       </form>
 
       <div class="cartao" style="margin-top:16px">
-        <div class="cartao-in"><h3>Planos</h3><p class="muted pequeno">Créditos dados todo dia 1º e valor do crédito avulso.</p></div>
+        <div class="cartao-in"><h3>{{ $t('Planos') }}</h3><p class="muted pequeno">{{ $t('Créditos dados todo dia 1º e valor do crédito avulso.') }}</p></div>
         <table class="tabela">
-          <thead><tr><th>Plano</th><th>Créditos por mês</th><th>R$ por crédito avulso</th><th></th></tr></thead>
+          <thead><tr><th>{{ $t('Plano') }}</th><th>{{ $t('Créditos por mês') }}</th><th>{{ $t('R$ por crédito avulso') }}</th><th></th></tr></thead>
           <tbody>
             <tr v-for="p in planos" :key="p.id">
               <td><strong>{{ p.nome }}</strong></td>
               <td><input v-model="p.creditos_mensais" type="number" step="1" style="width:130px" /></td>
               <td><input v-model="p.preco_credito" type="number" step="0.0001" style="width:130px" /></td>
-              <td><button class="btn btn-p" @click="salvarPlano(p)">Salvar</button></td>
+              <td><button class="btn btn-p" @click="salvarPlano(p)">{{ $t('Salvar') }}</button></td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div class="cartao" style="margin-top:16px">
-        <div class="cartao-in"><h3>Preço por execução</h3><p class="muted pequeno">Vale o mais específico: conector:&lt;id&gt;, depois categoria:&lt;banco|arquivo|api|saas|publico&gt;, depois padrao. etapa:entrega soma quando o destino é do cliente.</p></div>
+        <div class="cartao-in"><h3>{{ $t('Preço por execução') }}</h3><p class="muted pequeno">{{ $t('Vale o mais específico: conector:&lt;id&gt;, depois categoria:&lt;banco|arquivo|api|saas|publico&gt;, depois padrao. etapa:entrega soma quando o destino é do cliente.') }}</p></div>
         <table class="tabela">
-          <thead><tr><th>Chave</th><th>Descrição</th><th>Créditos</th><th></th></tr></thead>
+          <thead><tr><th>{{ $t('Chave') }}</th><th>{{ $t('Descrição') }}</th><th>{{ $t('Créditos') }}</th><th></th></tr></thead>
           <tbody>
             <tr v-for="p in precos" :key="p.chave">
               <td><code>{{ p.chave }}</code></td><td class="muted">{{ p.descricao }}</td>
               <td><input v-model="p.creditos" type="number" step="0.01" style="width:100px" /></td>
-              <td><button class="btn btn-p" @click="salvarPreco(p)">Salvar</button></td>
+              <td><button class="btn btn-p" @click="salvarPreco(p)">{{ $t('Salvar') }}</button></td>
             </tr>
             <tr>
-              <td><input v-model="novoPreco.chave" placeholder="conector:hubspot" /></td>
-              <td><input v-model="novoPreco.descricao" placeholder="Descrição" /></td>
+              <td><input v-model="novoPreco.chave" :placeholder="$t('conector:hubspot')" /></td>
+              <td><input v-model="novoPreco.descricao" :placeholder="$t('Descrição')" /></td>
               <td><input v-model="novoPreco.creditos" type="number" step="0.01" style="width:100px" /></td>
-              <td><button class="btn btn-p" :disabled="!novoPreco.chave || novoPreco.creditos === null" @click="adicionarPreco">Adicionar</button></td>
+              <td><button class="btn btn-p" :disabled="!novoPreco.chave || novoPreco.creditos === null" @click="adicionarPreco">{{ $t('Adicionar') }}</button></td>
             </tr>
           </tbody>
         </table>

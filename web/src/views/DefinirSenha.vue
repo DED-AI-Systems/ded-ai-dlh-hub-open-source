@@ -5,6 +5,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { supabase, traduzir } from '../supabase.js'
 import { carregarSessao, store } from '../store.js'
+import { t as $t } from '../i18n.js'
 
 const router = useRouter()
 const senha = ref('')
@@ -18,8 +19,8 @@ onMounted(async () => {
 })
 async function salvar() {
   erro.value = ''
-  if (senha.value.length < 8) { erro.value = 'Use pelo menos 8 caracteres.'; return }
-  if (senha.value !== confirmacao.value) { erro.value = 'As senhas não conferem.'; return }
+  if (senha.value.length < 8) { erro.value = $t('Use pelo menos 8 caracteres.'); return }
+  if (senha.value !== confirmacao.value) { erro.value = $t('As senhas não conferem.'); return }
   const { error } = await supabase.auth.updateUser({ password: senha.value })
   if (error) { erro.value = traduzir(error.message); return }
   store.pronto = false
@@ -30,13 +31,13 @@ async function salvar() {
 <template>
   <main class="tela">
     <form class="cartao caixa" @submit.prevent="salvar">
-      <h1>Crie a sua senha</h1>
-      <p v-if="temSessao === false" class="alerta">Este link expirou ou já foi usado. Peça um novo em <router-link to="/app/entrar">Esqueci a senha</router-link>.</p>
+      <h1>{{ $t('Crie a sua senha') }}</h1>
+      <p v-if="temSessao === false" class="alerta">{{ $t('Este link expirou ou já foi usado. Peça um novo em') }} <router-link to="/app/entrar">{{ $t('Esqueci a senha') }}</router-link>.</p>
       <template v-else>
         <p v-if="erro" class="alerta">{{ erro }}</p>
-        <label class="campo"><span>Nova senha</span><input v-model="senha" type="password" autocomplete="new-password" required /></label>
-        <label class="campo"><span>Repita a senha</span><input v-model="confirmacao" type="password" autocomplete="new-password" required /></label>
-        <button class="btn btn-primario cheio">Salvar e entrar</button>
+        <label class="campo"><span>{{ $t('Nova senha') }}</span><input v-model="senha" type="password" autocomplete="new-password" required /></label>
+        <label class="campo"><span>{{ $t('Repita a senha') }}</span><input v-model="confirmacao" type="password" autocomplete="new-password" required /></label>
+        <button class="btn btn-primario cheio">{{ $t('Salvar e entrar') }}</button>
       </template>
     </form>
     <Copyright />

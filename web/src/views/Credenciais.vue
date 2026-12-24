@@ -1,4 +1,5 @@
 <script setup>
+import SeletorIdioma from '../components/SeletorIdioma.vue'
 import Copyright from '../components/Copyright.vue'
 import Logo from '../components/Logo.vue'
 // Página pública: o cliente abre o link e informa endereço, usuário e senha — sem precisar de conta.
@@ -6,6 +7,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import FormularioCampos from '../components/FormularioCampos.vue'
 import { db } from '../supabase.js'
+import { t as $t } from '../i18n.js'
 
 const token = useRoute().params.token
 const pedido = ref(null)
@@ -19,27 +21,27 @@ onMounted(async () => {
 async function enviar() {
   erro.value = ''; ocupado.value = true
   try { await db.rpc('enviar_credenciais', { p_token: token, p_valores: valores.value }); enviado.value = true }
-  catch (e) { erro.value = e.message.replace(/^.*?Preencha/, 'Preencha') } finally { ocupado.value = false }
+  catch (e) { erro.value = e.message.replace(/^.*?Preencha/, $t('Preencha')) } finally { ocupado.value = false }
 }
 </script>
 <template>
   <main class="tela">
     <div class="cartao caixa">
-      <div class="marca"><Logo :altura="28" /></div>
-      <p v-if="!pedido && !erro" class="muted">Carregando…</p>
+      <div class="marca linha"><Logo :altura="28" /><span class="espaco" /><SeletorIdioma /></div>
+      <p v-if="!pedido && !erro" class="muted">{{ $t('Carregando…') }}</p>
       <p v-else-if="pedido?.erro" class="alerta">{{ pedido.erro }}</p>
       <div v-else-if="enviado" class="fim">
-        <h1>Recebido, obrigado!</h1>
-        <p class="muted">As informações foram guardadas cifradas. A equipe de {{ pedido.organizacao }} já pode usar o acesso. Pode fechar esta página.</p>
+        <h1>{{ $t('Recebido, obrigado!') }}</h1>
+        <p class="muted">{{ $t('As informações foram guardadas cifradas. A equipe de {p0} já pode usar o acesso. Pode fechar esta página.', { p0: (pedido.organizacao) }) }}</p>
       </div>
       <form v-else-if="pedido" @submit.prevent="enviar">
-        <h1>Acesso a {{ pedido.conector.titulo }}</h1>
-        <p class="muted intro"><strong>{{ pedido.organizacao }}</strong> pediu o acesso para <strong>{{ pedido.nome_fonte }}</strong>.</p>
+        <h1>{{ $t('Acesso a {p0}', { p0: (pedido.conector.titulo) }) }}</h1>
+        <p class="muted intro"><strong>{{ pedido.organizacao }}</strong> {{ $t('pediu o acesso para') }} <strong>{{ pedido.nome_fonte }}</strong>.</p>
         <p v-if="pedido.mensagem" class="alerta info">{{ pedido.mensagem }}</p>
         <p v-if="erro" class="alerta">{{ erro }}</p>
         <FormularioCampos v-model="valores" :campos="pedido.campos" :avancados="false" />
-        <p class="muted pequeno seg">🔒 Os dados vão direto para um cofre cifrado e não aparecem mais em nenhuma tela; só o motor de sincronização usa. O link vale uma única vez.</p>
-        <button class="btn btn-primario cheio" :disabled="ocupado">{{ ocupado ? 'Enviando…' : 'Enviar com segurança' }}</button>
+        <p class="muted pequeno seg">{{ $t('🔒 Os dados vão direto para um cofre cifrado e não aparecem mais em nenhuma tela; só o motor de sincronização usa. O link vale uma única vez.') }}</p>
+        <button class="btn btn-primario cheio" :disabled="ocupado">{{ ocupado ? $t('Enviando…') : $t('Enviar com segurança') }}</button>
       </form>
       <p v-else class="alerta">{{ erro }}</p>
     </div>

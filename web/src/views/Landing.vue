@@ -1,91 +1,93 @@
 <script setup>
+import SeletorIdioma from '../components/SeletorIdioma.vue'
 import DemoIntegracao from '../components/DemoIntegracao.vue'
 import Precos from '../components/Precos.vue'
 import CommunitySecao from '../components/CommunitySecao.vue'
 import Logo from '../components/Logo.vue'
 // Página de vendas do hub.dedai.com.br.
 import { computed, onMounted, ref } from 'vue'
+import { t as $t } from '../i18n.js'
 const zap = import.meta.env.VITE_WHATSAPP || '5531983265605'
 const linkZap = (t) => `https://wa.me/${zap}?text=${encodeURIComponent(t)}`
 const menuAberto = ref(false)
 
 const FONTES = [
-  { t: 'Bancos de dados', d: 'Postgres, MySQL, SQL Server, Oracle e SQLite. Só leitura, sem mexer no seu sistema.' },
-  { t: 'Planilhas e arquivos', d: 'CSV, Excel, JSON, Parquet e ZIP, por link, FTP ou nuvem.' },
-  { t: 'Sistemas e ERPs', d: 'CRMs, ERPs e ferramentas de venda. Se não tiver na lista, a gente cria.' },
-  { t: 'APIs', d: 'Qualquer API REST com token, usuário e senha ou chave. Paginação e incremental prontos.' },
-  { t: 'Dados públicos do Brasil', d: 'Banco Central, Receita Federal, PGFN, ANEEL e portais de dados abertos.' },
+  { t: $t('Bancos de dados'), d: $t('Postgres, MySQL, SQL Server, Oracle e SQLite. Só leitura, sem mexer no seu sistema.') },
+  { t: $t('Planilhas e arquivos'), d: $t('CSV, Excel, JSON, Parquet e ZIP, por link, FTP ou nuvem.') },
+  { t: $t('Sistemas e ERPs'), d: $t('CRMs, ERPs e ferramentas de venda. Se não tiver na lista, a gente cria.') },
+  { t: 'APIs', d: $t('Qualquer API REST com token, usuário e senha ou chave. Paginação e incremental prontos.') },
+  { t: $t('Dados públicos do Brasil'), d: $t('Banco Central, Receita Federal, PGFN, ANEEL e portais de dados abertos.') },
 ]
 const PASSOS = [
-  { n: '1', t: 'Você manda o acesso', d: 'Endereço, usuário e senha num link seguro. Sem reunião, sem formulário de 10 páginas.' },
-  { n: '2', t: 'A gente liga tudo', d: 'Escolhemos as tabelas, o horário e o destino com você. Integração nova sai em dias.' },
-  { n: '3', t: 'Os dados chegam sozinhos', d: 'Todo dia, no horário combinado, prontos para relatório, BI ou IA. Você acompanha pelo painel.' },
+  { n: '1', t: $t('Você manda o acesso'), d: $t('Endereço, usuário e senha num link seguro. Sem reunião, sem formulário de 10 páginas.') },
+  { n: '2', t: $t('A gente liga tudo'), d: $t('Escolhemos as tabelas, o horário e o destino com você. Integração nova sai em dias.') },
+  { n: '3', t: $t('Os dados chegam sozinhos'), d: $t('Todo dia, no horário combinado, prontos para relatório, BI ou IA. Você acompanha pelo painel.') },
 ]
 const DIFERENCIAIS = [
-  { t: 'Conector novo em dias', d: 'Nossa IA lê a documentação do sistema e escreve a integração. A equipe revisa, testa e publica.' },
-  { t: 'Lakehouse pronto', d: 'Dados organizados por data na sua nuvem, no formato que as ferramentas de análise leem direto.' },
-  { t: 'LGPD de verdade', d: 'CPF, e-mail, telefone e nome são detectados e pseudonimizados antes de chegar ao destino.' },
-  { t: 'Só o que mudou', d: 'Sincronização incremental: lê apenas o novo, sem pesar no seu banco.' },
-  { t: 'Na nossa nuvem ou na sua', d: 'Use o serviço pronto ou rode o motor dentro da conta da sua empresa.' },
-  { t: 'Tudo registrado', d: 'Histórico de cada execução, quantas linhas, quanto tempo e quem alterou o quê.' },
+  { t: $t('Conector novo em dias'), d: $t('Nossa IA lê a documentação do sistema e escreve a integração. A equipe revisa, testa e publica.') },
+  { t: $t('Lakehouse pronto'), d: $t('Dados organizados por data na sua nuvem, no formato que as ferramentas de análise leem direto.') },
+  { t: $t('LGPD de verdade'), d: $t('CPF, e-mail, telefone e nome são detectados e pseudonimizados antes de chegar ao destino.') },
+  { t: $t('Só o que mudou'), d: $t('Sincronização incremental: lê apenas o novo, sem pesar no seu banco.') },
+  { t: $t('Na nossa nuvem ou na sua'), d: $t('Use o serviço pronto ou rode o motor dentro da conta da sua empresa.') },
+  { t: $t('Tudo registrado'), d: $t('Histórico de cada execução, quantas linhas, quanto tempo e quem alterou o quê.') },
 ]
 // Dúvidas comuns, por assunto. As respostas descrevem o que o produto faz hoje.
 const DUVIDAS = [
   {
-    tema: 'Começando',
+    tema: $t('Começando'),
     itens: [
-      { p: 'O que exatamente o DED AI Hub faz?', r: 'Ele busca os dados nos sistemas da sua empresa (bancos de dados, planilhas, ERPs, CRMs, APIs e dados públicos), organiza, protege os dados pessoais e entrega tudo pronto para relatório, BI ou IA, no horário que você escolher. Você acompanha cada execução pelo painel e recebe alerta no celular se algo falhar.' },
-      { p: 'Preciso de equipe técnica?', r: 'Não. Você informa o acesso num link seguro e a DED AI configura, testa e acompanha. Se a sua empresa tiver time de dados, ele pode usar o painel com autonomia: criar conexões, escolher tabelas, agendar e ver os logs.' },
-      { p: 'Quanto tempo leva para a primeira integração funcionar?', r: 'Com um conector que já existe (bancos, arquivos, APIs comuns), costuma ser no mesmo dia em que recebemos o acesso. Sistema que ainda não está na lista leva alguns dias, porque criamos o conector, testamos com você e publicamos.' },
-      { p: 'O sistema que usamos não aparece na lista. E agora?', r: 'A gente cria o conector. Nossa IA lê a documentação do sistema e escreve a integração; a equipe revisa, testa com os seus dados e publica. Depois disso ele fica disponível como qualquer outro.' },
-      { p: 'Dá para testar antes de contratar?', r: 'Sim. Liberamos um período de teste com a sua primeira integração rodando de verdade, com os seus dados, para você ver o resultado antes de decidir.' },
+      { p: $t('O que exatamente o DED AI Hub faz?'), r: $t('Ele busca os dados nos sistemas da sua empresa (bancos de dados, planilhas, ERPs, CRMs, APIs e dados públicos), organiza, protege os dados pessoais e entrega tudo pronto para relatório, BI ou IA, no horário que você escolher. Você acompanha cada execução pelo painel e recebe alerta no celular se algo falhar.') },
+      { p: $t('Preciso de equipe técnica?'), r: $t('Não. Você informa o acesso num link seguro e a DED AI configura, testa e acompanha. Se a sua empresa tiver time de dados, ele pode usar o painel com autonomia: criar conexões, escolher tabelas, agendar e ver os logs.') },
+      { p: $t('Quanto tempo leva para a primeira integração funcionar?'), r: $t('Com um conector que já existe (bancos, arquivos, APIs comuns), costuma ser no mesmo dia em que recebemos o acesso. Sistema que ainda não está na lista leva alguns dias, porque criamos o conector, testamos com você e publicamos.') },
+      { p: $t('O sistema que usamos não aparece na lista. E agora?'), r: 'A gente cria o conector. Nossa IA lê a documentação do sistema e escreve a integração; a equipe revisa, testa com os seus dados e publica. Depois disso ele fica disponível como qualquer outro.' },
+      { p: $t('Dá para testar antes de contratar?'), r: $t('Sim. Liberamos um período de teste com a sua primeira integração rodando de verdade, com os seus dados, para você ver o resultado antes de decidir.') },
     ],
   },
   {
-    tema: 'Segurança e LGPD',
+    tema: $t('Segurança e LGPD'),
     itens: [
-      { p: 'Como vocês guardam senhas e chaves de acesso?', r: 'Num cofre cifrado. Depois de salvas, elas nunca voltam para a tela, nem para quem cadastrou: só o motor de sincronização abre o cofre, na hora de ler os dados. Recomendamos sempre um usuário somente leitura.' },
-      { p: 'A integração pode alterar ou apagar algo no meu sistema?', r: 'Não. O Hub só lê. Com um usuário somente leitura no banco ou na API, nem por engano existe como gravar no seu sistema.' },
-      { p: 'Como funciona a proteção de dados pessoais (LGPD)?', r: 'Em cada leitura o Hub detecta CPF, CNPJ, e-mail, telefone, nome e outros dados pessoais e aplica a política da conexão antes de gravar qualquer coisa: manter, mascarar (***.456.789-**), pseudonimizar (um código que permite cruzar tabelas sem revelar o dado) ou remover a coluna. O dado pessoal original não chega ao destino.' },
-      { p: 'Os dados de uma empresa podem aparecer para outra?', r: 'Não. Cada organização tem os seus dados, pastas e catálogo separados, e o controle de acesso é feito no próprio banco: mesmo um erro na tela não mostraria dados de outra empresa.' },
-      { p: 'Quem da minha empresa pode ver e mexer em quê?', r: 'Há papéis: admin (tudo, inclusive pessoas e créditos), tech lead (cria e opera as integrações e convida o time), desenvolvedor (cria e edita integrações), e QA (vê tudo, inclusive logs, e roda testes sem editar). Toda alteração fica registrada com quem fez e quando.' },
+      { p: $t('Como vocês guardam senhas e chaves de acesso?'), r: $t('Num cofre cifrado. Depois de salvas, elas nunca voltam para a tela, nem para quem cadastrou: só o motor de sincronização abre o cofre, na hora de ler os dados. Recomendamos sempre um usuário somente leitura.') },
+      { p: $t('A integração pode alterar ou apagar algo no meu sistema?'), r: $t('Não. O Hub só lê. Com um usuário somente leitura no banco ou na API, nem por engano existe como gravar no seu sistema.') },
+      { p: $t('Como funciona a proteção de dados pessoais (LGPD)?'), r: $t('Em cada leitura o Hub detecta CPF, CNPJ, e-mail, telefone, nome e outros dados pessoais e aplica a política da conexão antes de gravar qualquer coisa: manter, mascarar (***.456.789-**), pseudonimizar (um código que permite cruzar tabelas sem revelar o dado) ou remover a coluna. O dado pessoal original não chega ao destino.') },
+      { p: $t('Os dados de uma empresa podem aparecer para outra?'), r: $t('Não. Cada organização tem os seus dados, pastas e catálogo separados, e o controle de acesso é feito no próprio banco: mesmo um erro na tela não mostraria dados de outra empresa.') },
+      { p: $t('Quem da minha empresa pode ver e mexer em quê?'), r: $t('Há papéis: admin (tudo, inclusive pessoas e créditos), tech lead (cria e opera as integrações e convida o time), desenvolvedor (cria e edita integrações), e QA (vê tudo, inclusive logs, e roda testes sem editar). Toda alteração fica registrada com quem fez e quando.') },
     ],
   },
   {
-    tema: 'Dados e destinos',
+    tema: $t('Dados e destinos'),
     itens: [
-      { p: 'Para onde vão os dados?', r: 'Você escolhe: para o lakehouse da DED AI (organizado por data, pronto para consultas SQL e para qualquer BI), para um bucket na nuvem da sua empresa, para um banco relacional seu (PostgreSQL, Supabase, MySQL, MariaDB, SQL Server, Oracle ou SQLite) ou para um não relacional (MongoDB, DynamoDB, Elasticsearch ou OpenSearch). Também dá para usar os dois: fica no lakehouse e é entregue no seu banco.' },
-      { p: 'Com que frequência os dados são atualizados?', r: 'No horário que você definir, de uma vez por dia até a cada poucos minutos, conforme o plano. E quando precisar, é só clicar em "Rodar agora" no painel.' },
-      { p: 'Vai pesar no meu banco de dados?', r: 'Não. Quando a tabela tem uma coluna de data de alteração ou um código crescente, o Hub lê só o que mudou desde a última vez (sincronização incremental). As leituras são em blocos e podem ser agendadas para fora do horário de pico.' },
-      { p: 'E se uma tabela mudar de estrutura (coluna nova, tipo diferente)?', r: 'O Hub acompanha: colunas novas entram sozinhas e o contrato de cada tabela (colunas, tipos, dados pessoais) fica registrado em cada carga. Se algo incompatível aparecer, a execução avisa com a mensagem do problema em vez de gravar dado errado.' },
-      { p: 'Consigo ver o que aconteceu em cada execução?', r: 'Sim. Em Processos você vê cada execução etapa por etapa (leitura, organização e entrega), com horário, duração, linhas, o log completo e o erro quando houver. O histórico fica guardado.' },
+      { p: $t('Para onde vão os dados?'), r: $t('Você escolhe: para o lakehouse da DED AI (organizado por data, pronto para consultas SQL e para qualquer BI), para um bucket na nuvem da sua empresa, para um banco relacional seu (PostgreSQL, Supabase, MySQL, MariaDB, SQL Server, Oracle ou SQLite) ou para um não relacional (MongoDB, DynamoDB, Elasticsearch ou OpenSearch). Também dá para usar os dois: fica no lakehouse e é entregue no seu banco.') },
+      { p: $t('Com que frequência os dados são atualizados?'), r: $t('No horário que você definir, de uma vez por dia até a cada poucos minutos, conforme o plano. E quando precisar, é só clicar em "Rodar agora" no painel.') },
+      { p: $t('Vai pesar no meu banco de dados?'), r: $t('Não. Quando a tabela tem uma coluna de data de alteração ou um código crescente, o Hub lê só o que mudou desde a última vez (sincronização incremental). As leituras são em blocos e podem ser agendadas para fora do horário de pico.') },
+      { p: $t('E se uma tabela mudar de estrutura (coluna nova, tipo diferente)?'), r: $t('O Hub acompanha: colunas novas entram sozinhas e o contrato de cada tabela (colunas, tipos, dados pessoais) fica registrado em cada carga. Se algo incompatível aparecer, a execução avisa com a mensagem do problema em vez de gravar dado errado.') },
+      { p: $t('Consigo ver o que aconteceu em cada execução?'), r: $t('Sim. Em Processos você vê cada execução etapa por etapa (leitura, organização e entrega), com horário, duração, linhas, o log completo e o erro quando houver. O histórico fica guardado.') },
     ],
   },
   {
-    tema: 'Planos e créditos',
+    tema: $t('Planos e créditos'),
     itens: [
-      { p: 'Como funciona a cobrança?', r: 'Cada plano traz um número de créditos por mês e cada execução de uma integração consome alguns créditos, conforme o tipo de fonte (arquivo, banco, API ou sistema) e se há entrega num destino seu. O painel mostra o saldo, o consumo do mês e o extrato de cada execução.' },
-      { p: 'Pago por execução que falhou?', r: 'Não. Execução que falha ou é cancelada devolve os créditos automaticamente, e o estorno aparece no extrato.' },
-      { p: 'O que acontece se os créditos acabarem?', r: 'As integrações não são apagadas nem desconfiguradas: só deixam de rodar até a recarga, e o painel avisa antes de começar. É possível comprar créditos avulsos, que não expiram, ou mudar de plano.' },
-      { p: 'Os créditos do mês acumulam?', r: 'Os créditos do plano renovam todo dia 1º e não acumulam. Os créditos avulsos que você comprar não expiram.' },
-      { p: 'Quanto custa cada plano?', r: 'Community é grátis, na sua máquina. Na nuvem DED AI: Essencial R$ 249 por mês (R$ 212 no anual) com 1.000 créditos e até 10 conexões; Premium R$ 990 por mês (R$ 842 no anual) com 5.000 créditos, até 50 conexões, Construtor com IA e o papel Tech lead; Enterprise a partir de R$ 3.900 por mês, sob contrato, com várias organizações, SLA e a opção de rodar na sua nuvem.' },
-      { p: 'O Community é grátis mesmo? Qual é a pegadinha?', r: 'É grátis, sem limite de tempo e de linhas, com até 10 conexões e 5 usuários por instalação. Ele traz o núcleo completo: painel, todos os conectores, LGPD, agenda, logs e alertas, para uma organização. Para mais conexões, mais pessoas ou várias equipes, o caminho é um plano pago, numa instalação só (veja o termo de uso no GitHub). Você cuida do servidor, e a edição Community não tem suporte da DED AI: dúvidas e problemas ficam com você (documentação e GitHub). Ficam só nos planos pagos o Construtor com IA, várias organizações, o papel Tech lead, o Lakehouse DED AI e o suporte.' },
-      { p: 'Qual é a licença do Community?', r: 'Elastic License 2.0 (ELv2), a mesma do Airbyte. Você pode usar, alterar e rodar na sua empresa à vontade. Só não pode vender o Hub como serviço gerenciado para terceiros nem remover ou contornar a chave de licença dos recursos pagos.' },
-      { p: 'Do que preciso para instalar na minha AWS?', r: 'Uma máquina Linux com Docker (2 vCPU e 2 GB de memória dão conta, como uma t3.small). Clone o repositório público, rode ./configurar.sh, que gera as senhas e chaves, e docker compose up -d. Banco, login, painel e worker sobem juntos; o painel abre na porta 8080.' },
-      { p: 'Comecei no Community. Dá para mudar de plano depois?', r: 'Sim. Para continuar na sua máquina com recursos pagos, a DED AI envia uma chave de licença Premium ou Enterprise: basta colocar no .env e subir de novo. Para ir para a nuvem DED AI, a equipe migra as suas conexões.' },
+      { p: $t('Como funciona a cobrança?'), r: $t('Cada plano traz um número de créditos por mês e cada execução de uma integração consome alguns créditos, conforme o tipo de fonte (arquivo, banco, API ou sistema) e se há entrega num destino seu. O painel mostra o saldo, o consumo do mês e o extrato de cada execução.') },
+      { p: $t('Pago por execução que falhou?'), r: $t('Não. Execução que falha ou é cancelada devolve os créditos automaticamente, e o estorno aparece no extrato.') },
+      { p: $t('O que acontece se os créditos acabarem?'), r: $t('As integrações não são apagadas nem desconfiguradas: só deixam de rodar até a recarga, e o painel avisa antes de começar. É possível comprar créditos avulsos, que não expiram, ou mudar de plano.') },
+      { p: $t('Os créditos do mês acumulam?'), r: $t('Os créditos do plano renovam todo dia 1º e não acumulam. Os créditos avulsos que você comprar não expiram.') },
+      { p: $t('Quanto custa cada plano?'), r: 'Community é grátis, na sua máquina. Na nuvem DED AI: Essencial R$ 249 por mês (R$ 212 no anual) com 1.000 créditos e até 10 conexões; Premium R$ 990 por mês (R$ 842 no anual) com 5.000 créditos, até 50 conexões, Construtor com IA e o papel Tech lead; Enterprise a partir de R$ 3.900 por mês, sob contrato, com várias organizações, SLA e a opção de rodar na sua nuvem.' },
+      { p: $t('O Community é grátis mesmo? Qual é a pegadinha?'), r: $t('É grátis, sem limite de tempo e de linhas, com até 10 conexões e 5 usuários por instalação. Ele traz o núcleo completo: painel, todos os conectores, LGPD, agenda, logs e alertas, para uma organização. Para mais conexões, mais pessoas ou várias equipes, o caminho é um plano pago, numa instalação só (veja o termo de uso no GitHub). Você cuida do servidor, e a edição Community não tem suporte da DED AI: dúvidas e problemas ficam com você (documentação e GitHub). Ficam só nos planos pagos o Construtor com IA, várias organizações, o papel Tech lead, o Lakehouse DED AI e o suporte.') },
+      { p: $t('Qual é a licença do Community?'), r: $t('Elastic License 2.0 (ELv2), a mesma do Airbyte. Você pode usar, alterar e rodar na sua empresa à vontade. Só não pode vender o Hub como serviço gerenciado para terceiros nem remover ou contornar a chave de licença dos recursos pagos.') },
+      { p: $t('Do que preciso para instalar na minha AWS?'), r: 'Uma máquina Linux com Docker (2 vCPU e 2 GB de memória dão conta, como uma t3.small). Clone o repositório público, rode ./configurar.sh, que gera as senhas e chaves, e docker compose up -d. Banco, login, painel e worker sobem juntos; o painel abre na porta 8080.' },
+      { p: $t('Comecei no Community. Dá para mudar de plano depois?'), r: $t('Sim. Para continuar na sua máquina com recursos pagos, a DED AI envia uma chave de licença Premium ou Enterprise: basta colocar no .env e subir de novo. Para ir para a nuvem DED AI, a equipe migra as suas conexões.') },
     ],
   },
   {
-    tema: 'Acompanhamento e suporte',
+    tema: $t('Acompanhamento e suporte'),
     itens: [
-      { p: 'Como fico sabendo se algo deu errado?', r: 'Pelo app DED AI Hub no celular: chega um alerta quando uma integração falha e outro quando ela volta a funcionar, com o motivo. No painel, cada falha mostra a etapa e a mensagem do erro.' },
-      { p: 'Quem resolve quando uma integração falha?', r: 'A DED AI acompanha todas as execuções. Quando o problema é do lado da fonte (senha trocada, servidor fora do ar), avisamos você com o que precisa ser feito; o que é do nosso lado, a gente corrige.' },
-      { p: 'Posso rodar o Hub dentro da nuvem da minha empresa?', r: 'Sim. Para quem precisa que os dados nunca saiam da própria conta de nuvem, o motor de sincronização pode rodar lá, com o mesmo painel e o mesmo acompanhamento.' },
-      { p: 'Como falo com a DED AI?', r: 'Pelo WhatsApp, no botão desta página. Você fala direto com quem configura as suas integrações.' },
+      { p: $t('Como fico sabendo se algo deu errado?'), r: $t('Pelo app DED AI Hub no celular: chega um alerta quando uma integração falha e outro quando ela volta a funcionar, com o motivo. No painel, cada falha mostra a etapa e a mensagem do erro.') },
+      { p: $t('Quem resolve quando uma integração falha?'), r: 'A DED AI acompanha todas as execuções. Quando o problema é do lado da fonte (senha trocada, servidor fora do ar), avisamos você com o que precisa ser feito; o que é do nosso lado, a gente corrige.' },
+      { p: $t('Posso rodar o Hub dentro da nuvem da minha empresa?'), r: $t('Sim. Para quem precisa que os dados nunca saiam da própria conta de nuvem, o motor de sincronização pode rodar lá, com o mesmo painel e o mesmo acompanhamento.') },
+      { p: $t('Como falo com a DED AI?'), r: $t('Pelo WhatsApp, no botão desta página. Você fala direto com quem configura as suas integrações.') },
     ],
   },
 ]
-const temaAtivo = ref('Começando')
+const temaAtivo = ref($t('Começando'))
 const buscaDuvida = ref('')
 const normalizar = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const duvidasVisiveis = computed(() => {
@@ -122,40 +124,40 @@ function contato(origem) { window.gtag?.('event', 'contato', { origem }) }
   <div class="lp">
     <header class="topo">
       <div class="conteiner linha">
-        <a href="/" class="marca" aria-label="DED AI Hub, página inicial"><Logo :altura="30" /></a>
+        <a href="/" class="marca" :aria-label="$t('DED AI Hub, página inicial')"><Logo :altura="30" /></a>
         <span class="espaco" />
         <nav :class="{ aberto: menuAberto }" @click="menuAberto = false">
-          <a href="#como">Como funciona</a><a href="#demo">Demonstração</a><a href="#fontes">Integrações</a><a href="#diferenciais">Diferenciais</a><a href="#community">Open source</a><a href="#precos">Preços</a><a href="#perguntas">Dúvidas</a>
-          <router-link to="/app/entrar" class="btn btn-p">Entrar</router-link>
+          <a href="#como">{{ $t('Como funciona') }}</a><a href="#demo">{{ $t('Demonstração') }}</a><a href="#fontes">{{ $t('Integrações') }}</a><a href="#diferenciais">{{ $t('Diferenciais') }}</a><a href="#community">{{ $t('Open source') }}</a><a href="#precos">{{ $t('Preços') }}</a><a href="#perguntas">{{ $t('Dúvidas') }}</a>
+          <SeletorIdioma />
+          <router-link to="/app/entrar" class="btn btn-p">{{ $t('Entrar') }}</router-link>
         </nav>
-        <button class="hamb" aria-label="Menu" @click="menuAberto = !menuAberto">☰</button>
+        <button class="hamb" :aria-label="$t('Menu')" @click="menuAberto = !menuAberto">☰</button>
       </div>
     </header>
 
     <section class="hero">
       <div class="conteiner">
-        <span class="etiqueta">Integração de dados sem burocracia</span>
-        <h1>Os dados de todos os seus sistemas,<br />num lugar só. <em>Todo dia.</em></h1>
-        <p class="lead">Você passa o link, o usuário e a senha. A DED AI conecta bancos, planilhas, ERPs, APIs e dados públicos
-          e entrega tudo organizado para relatório, BI e IA, com LGPD cuidada desde o primeiro dia.</p>
+        <span class="etiqueta">{{ $t('Integração de dados sem burocracia') }}</span>
+        <h1>{{ $t('Os dados de todos os seus sistemas,') }}<br />{{ $t('num lugar só.') }} <em>{{ $t('Todo dia.') }}</em></h1>
+        <p class="lead">{{ $t('Você passa o link, o usuário e a senha. A DED AI conecta bancos, planilhas, ERPs, APIs e dados públicos e entrega tudo organizado para relatório, BI e IA, com LGPD cuidada desde o primeiro dia.') }}</p>
         <div class="ctas">
-          <a :href="linkZap('Olá! Quero integrar os dados da minha empresa com o Hub.')" target="_blank" rel="noopener" class="btn btn-primario grande" @click="contato('hero')">Quero integrar meus dados</a>
-          <a href="#demo" class="btn grande">Ver uma integração na prática</a>
-          <a href="#community" class="link-oss">ou instale grátis o Community (código aberto) →</a>
+          <a :href="linkZap($t('Olá! Quero integrar os dados da minha empresa com o Hub.'))" target="_blank" rel="noopener" class="btn btn-primario grande" @click="contato('hero')">{{ $t('Quero integrar meus dados') }}</a>
+          <a href="#demo" class="btn grande">{{ $t('Ver uma integração na prática') }}</a>
+          <a href="#community" class="link-oss">{{ $t('ou instale grátis o Community (código aberto) →') }}</a>
         </div>
         <div class="mock cartao">
-          <div class="mock-linha cab"><span>Conexão</span><span>Frequência</span><span>Última</span></div>
-          <div class="mock-linha"><span><i class="q b" />ERP → Lakehouse</span><span>Todo dia às 6h</span><span class="selo ok">Sucesso · 182.430 linhas</span></div>
-          <div class="mock-linha"><span><i class="q s" />CRM → Lakehouse</span><span>A cada hora</span><span class="selo ok">Sucesso · 3.112 linhas</span></div>
-          <div class="mock-linha"><span><i class="q p" />Planilha de metas → Postgres</span><span>Dias úteis às 7h</span><span class="selo info">Sincronizando</span></div>
-          <div class="mock-linha"><span><i class="q g" />Dados públicos → Lakehouse</span><span>Toda segunda</span><span class="selo ok">Sucesso · 336.175 linhas</span></div>
+          <div class="mock-linha cab"><span>{{ $t('Conexão') }}</span><span>{{ $t('Frequência') }}</span><span>{{ $t('Última') }}</span></div>
+          <div class="mock-linha"><span><i class="q b" />{{ $t('ERP → Lakehouse') }}</span><span>{{ $t('Todo dia às 6h') }}</span><span class="selo ok">{{ $t('Sucesso · 182.430 linhas') }}</span></div>
+          <div class="mock-linha"><span><i class="q s" />{{ $t('CRM → Lakehouse') }}</span><span>{{ $t('A cada hora') }}</span><span class="selo ok">{{ $t('Sucesso · 3.112 linhas') }}</span></div>
+          <div class="mock-linha"><span><i class="q p" />{{ $t('Planilha de metas → Postgres') }}</span><span>{{ $t('Dias úteis às 7h') }}</span><span class="selo info">{{ $t('Sincronizando') }}</span></div>
+          <div class="mock-linha"><span><i class="q g" />{{ $t('Dados públicos → Lakehouse') }}</span><span>{{ $t('Toda segunda') }}</span><span class="selo ok">{{ $t('Sucesso · 336.175 linhas') }}</span></div>
         </div>
       </div>
     </section>
 
     <section id="como" class="bloco">
       <div class="conteiner">
-        <h2>Simples assim</h2>
+        <h2>{{ $t('Simples assim') }}</h2>
         <div class="tres">
           <div v-for="p in PASSOS" :key="p.n" class="passo"><span class="num">{{ p.n }}</span><h3>{{ p.t }}</h3><p>{{ p.d }}</p></div>
         </div>
@@ -164,16 +166,16 @@ function contato(origem) { window.gtag?.('event', 'contato', { origem }) }
 
     <section id="demo" class="bloco demo-bloco">
       <div class="conteiner">
-        <h2>Veja uma integração do começo ao fim</h2>
-        <p class="sub">Uma simulação com dados fictícios, igual ao que acontece com os dados da sua empresa: escolha a fonte, as tabelas, a proteção de dados pessoais e o destino, e rode.</p>
+        <h2>{{ $t('Veja uma integração do começo ao fim') }}</h2>
+        <p class="sub">{{ $t('Uma simulação com dados fictícios, igual ao que acontece com os dados da sua empresa: escolha a fonte, as tabelas, a proteção de dados pessoais e o destino, e rode.') }}</p>
         <DemoIntegracao :link-zap="linkZap" @contato="contato" />
       </div>
     </section>
 
     <section id="fontes" class="bloco cinza">
       <div class="conteiner">
-        <h2>De onde a gente traz</h2>
-        <p class="sub">E leva para um lakehouse pronto para análise ou para o seu banco: PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, DynamoDB, Elasticsearch e outros.</p>
+        <h2>{{ $t('De onde a gente traz') }}</h2>
+        <p class="sub">{{ $t('E leva para um lakehouse pronto para análise ou para o seu banco: PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, DynamoDB, Elasticsearch e outros.') }}</p>
         <div class="cinco">
           <div v-for="f in FONTES" :key="f.t" class="cartao cartao-in fonte"><h3>{{ f.t }}</h3><p>{{ f.d }}</p></div>
         </div>
@@ -182,7 +184,7 @@ function contato(origem) { window.gtag?.('event', 'contato', { origem }) }
 
     <section id="diferenciais" class="bloco escuro">
       <div class="conteiner">
-        <h2>Feito para empresas brasileiras</h2>
+        <h2>{{ $t('Feito para empresas brasileiras') }}</h2>
         <div class="seis">
           <div v-for="d in DIFERENCIAIS" :key="d.t" class="dif"><h3>{{ d.t }}</h3><p>{{ d.d }}</p></div>
         </div>
@@ -193,39 +195,39 @@ function contato(origem) { window.gtag?.('event', 'contato', { origem }) }
 
     <section id="precos" class="bloco cinza">
       <div class="conteiner">
-        <h2>Planos para cada tamanho de operação</h2>
-        <p class="sub">Comece grátis no seu servidor ou deixe tudo com a DED AI. Mesmo painel, mesmos conectores, sem surpresa na fatura.</p>
+        <h2>{{ $t('Planos para cada tamanho de operação') }}</h2>
+        <p class="sub">{{ $t('Comece grátis no seu servidor ou deixe tudo com a DED AI. Mesmo painel, mesmos conectores, sem surpresa na fatura.') }}</p>
         <Precos :link-zap="linkZap" @contato="contato" />
       </div>
     </section>
 
     <section id="perguntas" class="bloco">
       <div class="conteiner estreito">
-        <h2>Dúvidas comuns</h2>
-        <p class="sub-duvidas">Tudo o que costumam perguntar antes de começar. Não achou? <a :href="linkZap('Olá! Tenho uma dúvida sobre o DED AI Hub.')" target="_blank" rel="noopener" @click="contato('duvidas')">Pergunte direto para a equipe</a>.</p>
-        <input v-model="buscaDuvida" class="busca-duvida" type="search" placeholder="Buscar: LGPD, créditos, incremental, Postgres…" aria-label="Buscar nas dúvidas" />
+        <h2>{{ $t('Dúvidas comuns') }}</h2>
+        <p class="sub-duvidas">{{ $t('Tudo o que costumam perguntar antes de começar. Não achou?') }} <a :href="linkZap($t('Olá! Tenho uma dúvida sobre o DED AI Hub.'))" target="_blank" rel="noopener" @click="contato('duvidas')">{{ $t('Pergunte direto para a equipe') }}</a>.</p>
+        <input v-model="buscaDuvida" class="busca-duvida" type="search" :placeholder="$t('Buscar: LGPD, créditos, incremental, Postgres…')" :aria-label="$t('Buscar nas dúvidas')" />
         <div v-if="!buscaDuvida.trim()" class="temas" role="tablist">
           <button v-for="g in DUVIDAS" :key="g.tema" role="tab" :aria-selected="temaAtivo === g.tema"
                   :class="{ ativo: temaAtivo === g.tema }" @click="temaAtivo = g.tema">{{ g.tema }} <small>{{ g.itens.length }}</small></button>
         </div>
         <details v-for="q in duvidasVisiveis" :key="q.p" class="pergunta"><summary>{{ q.p }}</summary><p>{{ q.r }}</p></details>
-        <p v-if="!duvidasVisiveis.length" class="nada-duvida">Nada encontrado para “{{ buscaDuvida }}”. <a :href="linkZap('Olá! Tenho uma dúvida: ' + buscaDuvida)" target="_blank" rel="noopener">Pergunte para a equipe</a>.</p>
+        <p v-if="!duvidasVisiveis.length" class="nada-duvida">{{ $t('Nada encontrado para “{p0}”.', { p0: (buscaDuvida) }) }} <a :href="linkZap($t('Olá! Tenho uma dúvida: ') + buscaDuvida)" target="_blank" rel="noopener">{{ $t('Pergunte para a equipe') }}</a>.</p>
       </div>
     </section>
 
     <section id="contato" class="bloco cta">
       <div class="conteiner">
-        <h2>Qual sistema você quer integrar primeiro?</h2>
-        <p>Conte para a gente. A primeira integração funcionando sai rápido.</p>
-        <a :href="linkZap('Olá! Quero integrar os dados da minha empresa com o Hub.')" target="_blank" rel="noopener" class="btn grande branco" @click="contato('rodape')">Falar com a DED AI no WhatsApp</a>
+        <h2>{{ $t('Qual sistema você quer integrar primeiro?') }}</h2>
+        <p>{{ $t('Conte para a gente. A primeira integração funcionando sai rápido.') }}</p>
+        <a :href="linkZap($t('Olá! Quero integrar os dados da minha empresa com o Hub.'))" target="_blank" rel="noopener" class="btn grande branco" @click="contato('rodape')">{{ $t('Falar com a DED AI no WhatsApp') }}</a>
       </div>
     </section>
 
     <footer class="rodape">
       <div class="conteiner linha">
-        <span>© {{ new Date().getFullYear() }} DED AI Systems. Todos os direitos reservados.</span><span class="espaco" />
+        <span>{{ $t('© {p0} DED AI Systems. Todos os direitos reservados.', { p0: (new Date().getFullYear()) }) }}</span><span class="espaco" />
         <a href="https://dedai.com.br" target="_blank" rel="noopener">dedai.com.br</a>
-        <router-link to="/app/entrar">Área do cliente</router-link>
+        <router-link to="/app/entrar">{{ $t('Área do cliente') }}</router-link>
       </div>
     </footer>
   </div>

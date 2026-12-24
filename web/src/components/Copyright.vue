@@ -2,14 +2,15 @@
 // Aviso de direitos autorais do DED AI Hub (rodapé do painel, login e páginas públicas).
 defineProps({ claro: { type: Boolean, default: false } })
 import { NUVEM } from '../edicao.js'
+import { t as $t } from '../i18n.js'
 const ano = new Date().getFullYear()
 </script>
 
 <template>
   <p class="copyright" :class="{ claro }">
-    © {{ ano }} DED AI Systems. <template v-if="NUVEM">Todos os direitos reservados.</template>
-    <template v-else>Licença <a href="https://www.elastic.co/licensing/elastic-license" target="_blank" rel="noopener">Elastic 2.0</a>.</template><br />
-    DED AI Hub é um produto da <a href="https://dedai.com.br" target="_blank" rel="noopener">DED AI Systems</a>.
+    {{ $t('© {p0} DED AI Systems.', { p0: (ano) }) }} <template v-if="NUVEM">{{ $t('Todos os direitos reservados.') }}</template>
+    <template v-else>{{ $t('Licença') }} <a href="https://www.elastic.co/licensing/elastic-license" target="_blank" rel="noopener">{{ $t('Elastic 2.0') }}</a>.</template><br />
+    {{ $t('DED AI Hub é um produto da') }} <a href="https://dedai.com.br" target="_blank" rel="noopener">{{ $t('DED AI Systems') }}</a>.
   </p>
 </template>
 

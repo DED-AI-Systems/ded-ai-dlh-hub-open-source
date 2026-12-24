@@ -2,6 +2,7 @@
 import { reactive } from 'vue'
 import { supabase, db } from './supabase.js'
 import { NUVEM } from './edicao.js'
+import { t as $t } from './i18n.js'
 
 const KEY = 'hub.org'
 
@@ -37,7 +38,7 @@ export const store = reactive({
   get nomeEdicao() {
     if (this.nuvem) return ''
     const l = this.instancia.licenca
-    return l ? `${({ essencial: 'Essencial', profissional: 'Premium', empresa: 'Enterprise' })[l.plano] || l.plano} · instalação própria` : 'Community'
+    return l ? $t('{v0} · instalação própria', { v0: (({ essencial: 'Essencial', profissional: 'Premium', empresa: 'Enterprise' })[l.plano] || l.plano) }) : 'Community'
   },                                                     // rodar e cancelar
   get podeConvidar() { return ['super', 'admin', 'tech_lead'].includes(this.papel) },
   // Papéis que eu posso dar ou tirar: admin dá todos; tech lead, desenvolvedor e QA.
@@ -53,14 +54,14 @@ export const store = reactive({
 })
 
 export const PAPEIS = [
-  { id: 'admin', nome: 'Admin', desc: 'Tudo na organização: pessoas, dados da empresa, créditos e exclusões.' },
-  { id: 'tech_lead', nome: 'Tech lead', desc: 'Cria, edita, apaga, pausa e roda integrações. Convida desenvolvedores e QAs.' },
-  { id: 'desenvolvedor', nome: 'Desenvolvedor', desc: 'Cria e edita fontes, destinos e conexões e roda execuções.' },
-  { id: 'qa', nome: 'QA', desc: 'Vê tudo, inclusive logs e erros, e roda execuções para testar. Não edita.' },
+  { id: 'admin', nome: 'Admin', desc: $t('Tudo na organização: pessoas, dados da empresa, créditos e exclusões.') },
+  { id: 'tech_lead', nome: $t('Tech lead'), desc: $t('Cria, edita, apaga, pausa e roda integrações. Convida desenvolvedores e QAs.') },
+  { id: 'desenvolvedor', nome: $t('Desenvolvedor'), desc: $t('Cria e edita fontes, destinos e conexões e roda execuções.') },
+  { id: 'qa', nome: 'QA', desc: $t('Vê tudo, inclusive logs e erros, e roda execuções para testar. Não edita.') },
 ]
-export const nomePapel = (id) => (id === 'super' ? 'Super admin' : PAPEIS.find(p => p.id === id)?.nome || id)
+export const nomePapel = (id) => (id === 'super' ? $t('Super admin') : PAPEIS.find(p => p.id === id)?.nome || id)
 
-const SEM_ACESSO = 'Esta conta não tem acesso ao DED AI Hub. Se ela é do Obras, use outro e-mail ou fale com a DED AI.'
+const SEM_ACESSO = $t('Esta conta não tem acesso ao DED AI Hub. Se ela é do Obras, use outro e-mail ou fale com a DED AI.')
 
 export async function carregarInstancia() {
   try {
@@ -77,7 +78,7 @@ export async function carregarSessao() {
     // Mesmo login do Supabase do Obras: só entra quem é do Hub (ou da equipe DED AI)
     const { data: ok, error } = await supabase.rpc('tem_acesso_hub')
     if (error || !ok) {
-      store.bloqueio = error ? 'Não foi possível conferir o seu acesso. Tente de novo.' : SEM_ACESSO
+      store.bloqueio = error ? $t('Não foi possível conferir o seu acesso. Tente de novo.') : SEM_ACESSO
       await supabase.auth.signOut()
       store.user = null
     } else {

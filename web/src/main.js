@@ -6,5 +6,8 @@ import '@fontsource/ibm-plex-mono/400.css'
 import './style.css'
 import App from './App.vue'
 import { router } from './router.js'
+import { t } from './i18n.js'
 
-createApp(App).use(router).mount('#app')
+const app = createApp(App)
+app.config.globalProperties.$t = t   // também nos templates sem import
+app.use(router).mount('#app')

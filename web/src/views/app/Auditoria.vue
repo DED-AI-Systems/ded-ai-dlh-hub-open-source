@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import Cabecalho from '../../components/Cabecalho.vue'
 import { db, fmt } from '../../supabase.js'
 import { store } from '../../store.js'
+import { t as $t } from '../../i18n.js'
 
 const itens = ref([])
 const todas = ref(!store.orgId)
@@ -16,13 +17,13 @@ onMounted(carregar)
 </script>
 <template>
   <section>
-    <Cabecalho titulo="Auditoria" subtitulo="Quem fez o quê: criações, alterações e exclusões (as senhas nunca entram aqui).">
-      <label v-if="store.superAdmin" class="linha pequeno"><input v-model="todas" type="checkbox" @change="carregar" /> Todas as organizações</label>
+    <Cabecalho :titulo="$t('Auditoria')" :subtitulo="$t('Quem fez o quê: criações, alterações e exclusões (as senhas nunca entram aqui).')">
+      <label v-if="store.superAdmin" class="linha pequeno"><input v-model="todas" type="checkbox" @change="carregar" /> {{ $t('Todas as organizações') }}</label>
     </Cabecalho>
     <p v-if="erro" class="alerta">{{ erro }}</p>
     <div class="cartao">
       <table class="tabela">
-        <thead><tr><th>Quando</th><th v-if="todas">Organização</th><th>Quem</th><th>Ação</th><th>Alvo</th></tr></thead>
+        <thead><tr><th>{{ $t('Quando') }}</th><th v-if="todas">{{ $t('Organização') }}</th><th>{{ $t('Quem') }}</th><th>{{ $t('Ação') }}</th><th>{{ $t('Alvo') }}</th></tr></thead>
         <tbody>
           <template v-for="a in itens" :key="a.id">
             <tr class="clicavel" @click="aberto = aberto === a.id ? null : a.id">
@@ -33,7 +34,7 @@ onMounted(carregar)
           </template>
         </tbody>
       </table>
-      <p v-if="!itens.length" class="vazio">Nada registrado ainda.</p>
+      <p v-if="!itens.length" class="vazio">{{ $t('Nada registrado ainda.') }}</p>
     </div>
   </section>
 </template>

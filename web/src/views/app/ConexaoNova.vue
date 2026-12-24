@@ -8,6 +8,7 @@ import EditorStreams from '../../components/EditorStreams.vue'
 import PoliticaPii from '../../components/PoliticaPii.vue'
 import { db, tarefa, AGENDAS } from '../../supabase.js'
 import { store } from '../../store.js'
+import { t as $t } from '../../i18n.js'
 
 const router = useRouter()
 const passo = ref(1)
@@ -36,10 +37,10 @@ onMounted(async () => {
 })
 
 const catalogo = computed(() => fonte.value?.catalogo?.streams || [])
-const PASSOS = ['Fonte', 'Destino', 'Streams', 'Configurações']
+const PASSOS = [$t('Fonte'), $t('Destino'), $t('Streams'), $t('Configurações')]
 
 async function listarStreams() {
-  erro.value = ''; ocupado.value = 'Lendo as tabelas da fonte…'
+  erro.value = ''; ocupado.value = $t('Lendo as tabelas da fonte…')
   try {
     await tarefa('listar_streams', fonte.value.id)
     fonte.value = await db.get('fontes', fonte.value.id)
@@ -64,7 +65,7 @@ async function irPara(n) {
 }
 
 async function criar(executar) {
-  erro.value = ''; ocupado.value = 'Criando a conexão…'
+  erro.value = ''; ocupado.value = $t('Criando a conexão…')
   try {
     const c = await db.insert('conexoes', { organizacao_id: store.orgId, nome: nome.value, fonte_id: fonte.value.id,
       destino_id: destino.value.id, streams: streams.value, agenda: agenda.value, politica_pii: politica.value, excecoes_pii: excecoes.value })
@@ -76,7 +77,7 @@ async function criar(executar) {
 
 <template>
   <section>
-    <Cabecalho titulo="Nova conexão" voltar="/app/conexoes" />
+    <Cabecalho :titulo="$t('Nova conexão')" voltar="/app/conexoes" />
     <ol class="passos">
       <li v-for="(p, i) in PASSOS" :key="p" :class="{ atual: passo === i + 1, feito: passo > i + 1 }">
         <span>{{ passo > i + 1 ? '✓' : i + 1 }}</span>{{ p }}
@@ -86,54 +87,54 @@ async function criar(executar) {
     <p v-if="ocupado" class="alerta info">{{ ocupado }}</p>
 
     <div v-if="passo === 1" class="cartao cartao-in">
-      <div class="linha"><h3>Escolha a fonte</h3><span class="espaco" /><router-link to="/app/fontes/nova" class="btn btn-p">+ Nova fonte</router-link></div>
+      <div class="linha"><h3>{{ $t('Escolha a fonte') }}</h3><span class="espaco" /><router-link to="/app/fontes/nova" class="btn btn-p">{{ $t('+ Nova fonte') }}</router-link></div>
       <div class="lista-escolha">
         <button v-for="f in fontes" :key="f.id" class="escolha" :class="{ sel: fonte?.id === f.id }" @click="fonte = f; streams = []; irPara(2)">
           <ConectorIcone :titulo="conectores[f.conector]?.titulo" :categoria="conectores[f.conector]?.categoria" />
           <span><strong>{{ f.nome }}</strong><small>{{ conectores[f.conector]?.titulo }}</small></span>
-          <span v-if="f.ultimo_teste_ok === false" class="selo erro">Teste falhou</span>
+          <span v-if="f.ultimo_teste_ok === false" class="selo erro">{{ $t('Teste falhou') }}</span>
         </button>
       </div>
-      <p v-if="!fontes.length" class="muted">Nenhuma fonte cadastrada. Crie uma primeiro.</p>
+      <p v-if="!fontes.length" class="muted">{{ $t('Nenhuma fonte cadastrada. Crie uma primeiro.') }}</p>
     </div>
 
     <div v-if="passo === 2" class="cartao cartao-in">
-      <div class="linha"><h3>Escolha o destino</h3><span class="espaco" /><router-link to="/app/destinos/nova" class="btn btn-p">+ Novo destino</router-link></div>
+      <div class="linha"><h3>{{ $t('Escolha o destino') }}</h3><span class="espaco" /><router-link to="/app/destinos/nova" class="btn btn-p">{{ $t('+ Novo destino') }}</router-link></div>
       <div class="lista-escolha">
         <button v-for="d in destinos" :key="d.id" class="escolha" :class="{ sel: destino?.id === d.id }" @click="destino = d; irPara(3)">
           <ConectorIcone :titulo="conectores[d.conector]?.titulo" categoria="destino" />
           <span><strong>{{ d.nome }}</strong><small>{{ conectores[d.conector]?.titulo }}</small></span>
         </button>
       </div>
-      <p v-if="!destinos.length" class="muted">Nenhum destino cadastrado. Crie um primeiro.</p>
-      <button class="btn" style="margin-top:16px" @click="passo = 1">Voltar</button>
+      <p v-if="!destinos.length" class="muted">{{ $t('Nenhum destino cadastrado. Crie um primeiro.') }}</p>
+      <button class="btn" style="margin-top:16px" @click="passo = 1">{{ $t('Voltar') }}</button>
     </div>
 
     <div v-if="passo === 3">
       <div class="linha" style="margin-bottom:12px">
-        <p class="muted">Escolha o que copiar de <strong>{{ fonte.nome }}</strong> e como.</p>
+        <p class="muted">{{ $t('Escolha o que copiar de') }} <strong>{{ fonte.nome }}</strong> {{ $t('e como.') }}</p>
         <span class="espaco" />
-        <button class="btn btn-p" :disabled="!!ocupado" @click="listarStreams">Atualizar lista</button>
+        <button class="btn btn-p" :disabled="!!ocupado" @click="listarStreams">{{ $t('Atualizar lista') }}</button>
       </div>
       <EditorStreams v-model="streams" :catalogo="catalogo" />
       <div class="linha rodape">
-        <button class="btn" @click="passo = 2">Voltar</button><span class="espaco" />
-        <button class="btn btn-primario" :disabled="!streams.some(s => s.selected)" @click="passo = 4">Continuar</button>
+        <button class="btn" @click="passo = 2">{{ $t('Voltar') }}</button><span class="espaco" />
+        <button class="btn btn-primario" :disabled="!streams.some(s => s.selected)" @click="passo = 4">{{ $t('Continuar') }}</button>
       </div>
     </div>
 
     <div v-if="passo === 4" class="cartao cartao-in estreito">
-      <label class="campo"><span>Nome da conexão</span><input v-model="nome" required /></label>
-      <label class="campo"><span>Frequência</span>
+      <label class="campo"><span>{{ $t('Nome da conexão') }}</span><input v-model="nome" required /></label>
+      <label class="campo"><span>{{ $t('Frequência') }}</span>
         <select v-model="agenda"><option v-for="a in AGENDAS" :key="a.cron" :value="a.cron">{{ a.label }}</option></select>
-        <small>Horário de Brasília.</small>
+        <small>{{ $t('Horário de Brasília.') }}</small>
       </label>
-      <h3 style="margin:8px 0">Dados pessoais (LGPD)</h3>
+      <h3 style="margin:8px 0">{{ $t('Dados pessoais (LGPD)') }}</h3>
       <PoliticaPii v-model:politica="politica" v-model:excecoes="excecoes" />
       <div class="linha rodape">
-        <button class="btn" @click="passo = 3">Voltar</button><span class="espaco" />
-        <button class="btn" :disabled="!!ocupado || !nome" @click="criar(false)">Criar</button>
-        <button class="btn btn-primario" :disabled="!!ocupado || !nome" @click="criar(true)">Criar e sincronizar agora</button>
+        <button class="btn" @click="passo = 3">{{ $t('Voltar') }}</button><span class="espaco" />
+        <button class="btn" :disabled="!!ocupado || !nome" @click="criar(false)">{{ $t('Criar') }}</button>
+        <button class="btn btn-primario" :disabled="!!ocupado || !nome" @click="criar(true)">{{ $t('Criar e sincronizar agora') }}</button>
       </div>
     </div>
   </section>

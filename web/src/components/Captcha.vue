@@ -4,6 +4,7 @@ import { TURNSTILE_SITE_KEY } from '../edicao.js'
 // "esqueci a senha"). A chave do site é pública; a secreta fica só no Supabase
 // (Authentication → Attack Protection). Cada token vale uma vez: chame reset() após cada tentativa.
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { t as $t } from '../i18n.js'
 
 const props = defineProps({ acao: { type: String, default: 'login' } })
 const emit = defineEmits(['token'])
@@ -54,7 +55,7 @@ onBeforeUnmount(() => { if (id && window.turnstile) window.turnstile.remove(id) 
 <template>
   <div v-if="SITE_KEY" class="captcha">
     <div ref="caixa" />
-    <p v-if="falhou" class="erro">Não foi possível carregar a verificação. <button type="button" class="btn-link btn" @click="montar">Tentar de novo</button></p>
+    <p v-if="falhou" class="erro">{{ $t('Não foi possível carregar a verificação.') }} <button type="button" class="btn-link btn" @click="montar">{{ $t('Tentar de novo') }}</button></p>
   </div>
 </template>
 

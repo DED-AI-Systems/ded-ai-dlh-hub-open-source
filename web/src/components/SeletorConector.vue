@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue'
 import ConectorIcone from './ConectorIcone.vue'
 import { CATEGORIAS } from '../supabase.js'
+import { t as $t } from '../i18n.js'
 const props = defineProps({ conectores: Array })
 const emit = defineEmits(['escolher'])
 const busca = ref('')
@@ -14,30 +15,30 @@ const GRUPO_DESTINO = {
   oracle_destino: 'relacional', sqlite_destino: 'relacional',
   mongodb_destino: 'nosql', dynamodb_destino: 'nosql', elasticsearch_destino: 'nosql',
 }
-const NOME_GRUPO = { lakehouse: 'Lakehouse e arquivos', relacional: 'Bancos relacionais', nosql: 'Não relacionais' }
+const NOME_GRUPO = { lakehouse: $t('Lakehouse e arquivos'), relacional: $t('Bancos relacionais'), nosql: $t('Não relacionais') }
 const grupo = (c) => (c.categoria === 'destino' ? GRUPO_DESTINO[c.id] || 'outros' : c.categoria)
 const cats = computed(() => [...new Set(props.conectores.map(grupo))])
 const lista = computed(() => props.conectores.filter(c =>
   (!categoria.value || grupo(c) === categoria.value) &&
-  (`${c.titulo} ${c.descricao}`).toLowerCase().includes(busca.value.toLowerCase())))
+  (`${c.titulo} ${c.descricao} ${$t(c.titulo)} ${$t(c.descricao)}`).toLowerCase().includes(busca.value.toLowerCase())))
 </script>
 <template>
   <div>
     <div class="linha filtros">
-      <input v-model="busca" placeholder="Buscar conector…" class="busca" />
-      <button class="btn btn-p" :class="{ ativo: !categoria }" @click="categoria = ''">Todos</button>
+      <input v-model="busca" :placeholder="$t('Buscar conector…')" class="busca" />
+      <button class="btn btn-p" :class="{ ativo: !categoria }" @click="categoria = ''">{{ $t('Todos') }}</button>
       <button v-for="c in cats" :key="c" class="btn btn-p" :class="{ ativo: categoria === c }" @click="categoria = c">
-        {{ NOME_GRUPO[c] || CATEGORIAS[c] || (c === 'outros' ? 'Outros' : c) }}
+        {{ NOME_GRUPO[c] || CATEGORIAS[c] || (c === 'outros' ? $t('Outros') : c) }}
       </button>
     </div>
     <div class="grade">
       <button v-for="c in lista" :key="c.id" class="item" @click="emit('escolher', c)">
         <ConectorIcone :titulo="c.titulo" :categoria="c.categoria" :tamanho="40" />
-        <span><strong>{{ c.titulo }}</strong><small>{{ c.descricao }}</small></span>
-        <span v-if="c.personalizado" class="selo info">{{ c.criado_por_ia ? 'IA' : 'Próprio' }}</span>
+        <span><strong>{{ $t(c.titulo) }}</strong><small>{{ $t(c.descricao) }}</small></span>
+        <span v-if="c.personalizado" class="selo info">{{ c.criado_por_ia ? 'IA' : $t('Próprio') }}</span>
       </button>
     </div>
-    <p v-if="!lista.length" class="muted">Nenhum conector encontrado.</p>
+    <p v-if="!lista.length" class="muted">{{ $t('Nenhum conector encontrado.') }}</p>
   </div>
 </template>
 <style scoped>

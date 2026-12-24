@@ -3,6 +3,7 @@
 // Referência de mercado em dez/2026: Airbyte Standard US$ 20 + uso e Plus US$ 189; Hevo Starter US$ 299;
 // Fivetran por linhas ativas (≈ US$ 500 por milhão) + US$ 5 por conexão. Detalhes em docs/precos.md.
 import { computed, ref } from 'vue'
+import { t as $t, LOCALE } from '../i18n.js'
 
 const props = defineProps({ linkZap: { type: Function, required: true } })
 const emit = defineEmits(['contato'])
@@ -13,59 +14,59 @@ const COMANDO = 'git clone https://github.com/DED-AI-Systems/ded-ai-dlh-hub-open
 
 const PLANOS = [
   {
-    id: 'community', nome: 'Community', mensal: 0, anual: 0, selo: 'Código aberto',
-    resumo: 'Grátis para sempre, na sua máquina.',
-    creditos: 'Sem cobrança por execução', conexoes: 'Até 10 conexões e 5 usuários',
-    itens: ['Painel completo, igual ao da nuvem', 'Todos os conectores do catálogo', 'Proteção de dados pessoais (LGPD)',
-      'Agenda, histórico, logs e alertas', '1 organização · papéis Admin, Desenvolvedor e QA', 'Uso por empresa conforme o termo de uso', 'Sem suporte da DED AI: você cuida da instalação'],
-    cta: 'Instalar no meu servidor', href: REPO,
+    id: 'community', nome: 'Community', mensal: 0, anual: 0, selo: $t('Código aberto'),
+    resumo: $t('Grátis para sempre, na sua máquina.'),
+    creditos: $t('Sem cobrança por execução'), conexoes: $t('Até 10 conexões e 5 usuários'),
+    itens: [$t('Painel completo, igual ao da nuvem'), $t('Todos os conectores do catálogo'), $t('Proteção de dados pessoais (LGPD)'),
+      $t('Agenda, histórico, logs e alertas'), $t('1 organização · papéis Admin, Desenvolvedor e QA'), $t('Uso por empresa conforme o termo de uso'), $t('Sem suporte da DED AI: você cuida da instalação')],
+    cta: $t('Instalar no meu servidor'), href: REPO,
   },
   {
     id: 'essencial', nome: 'Essencial', mensal: 249, anual: 212,
-    resumo: 'As primeiras integrações, sem servidor para cuidar.',
-    creditos: '1.000 créditos por mês', conexoes: 'Até 10 conexões',
-    itens: ['Tudo do Community, rodando na nuvem DED AI', 'Lakehouse DED AI incluído (bronze por data)', 'Agenda a partir de 1 hora',
-      'Fontes públicas do Brasil (RFB, PGFN, ANEEL)', 'Crédito extra R$ 0,30', 'Suporte por e-mail em até 2 dias úteis'],
-    cta: 'Começar teste grátis',
+    resumo: $t('As primeiras integrações, sem servidor para cuidar.'),
+    creditos: $t('1.000 créditos por mês'), conexoes: $t('Até 10 conexões'),
+    itens: [$t('Tudo do Community, rodando na nuvem DED AI'), $t('Lakehouse DED AI incluído (bronze por data)'), $t('Agenda a partir de 1 hora'),
+      $t('Fontes públicas do Brasil (RFB, PGFN, ANEEL)'), $t('Crédito extra R$ 0,30'), $t('Suporte por e-mail em até 2 dias úteis')],
+    cta: $t('Começar teste grátis'),
   },
   {
-    id: 'premium', nome: 'Premium', mensal: 990, anual: 842, destaque: true, selo: 'Mais escolhido',
-    resumo: 'Para o time de dados que precisa de mais fontes e mais controle.',
-    creditos: '5.000 créditos por mês', conexoes: 'Até 50 conexões',
-    itens: ['Tudo do Essencial', 'Conector novo com o Construtor com IA', 'Hierarquia completa: Admin, Tech lead, Desenvolvedor e QA',
-      'Agenda a partir de 15 minutos', 'Crédito extra R$ 0,22', 'Suporte prioritário em até 4 horas úteis'],
-    cta: 'Falar com a DED AI',
+    id: 'premium', nome: 'Premium', mensal: 990, anual: 842, destaque: true, selo: $t('Mais escolhido'),
+    resumo: $t('Para o time de dados que precisa de mais fontes e mais controle.'),
+    creditos: $t('5.000 créditos por mês'), conexoes: $t('Até 50 conexões'),
+    itens: [$t('Tudo do Essencial'), $t('Conector novo com o Construtor com IA'), $t('Hierarquia completa: Admin, Tech lead, Desenvolvedor e QA'),
+      $t('Agenda a partir de 15 minutos'), $t('Crédito extra R$ 0,22'), $t('Suporte prioritário em até 4 horas úteis')],
+    cta: $t('Falar com a DED AI'),
   },
   {
-    id: 'enterprise', nome: 'Enterprise', mensal: null, a_partir: 3900, selo: 'Sob contrato',
-    resumo: 'Várias empresas, SLA e a opção de rodar na sua nuvem.',
-    creditos: '25.000 créditos por mês', conexoes: 'Conexões ilimitadas',
-    itens: ['Tudo do Premium', 'Várias organizações (grupos e holdings)', 'Instalação na sua AWS com licença',
-      'SLA de 99,9% e suporte 24x7', 'Agenda a partir de 5 minutos · crédito extra R$ 0,15', 'Gerente de conta e contrato com NF'],
-    cta: 'Pedir proposta',
+    id: 'enterprise', nome: 'Enterprise', mensal: null, a_partir: 3900, selo: $t('Sob contrato'),
+    resumo: $t('Várias empresas, SLA e a opção de rodar na sua nuvem.'),
+    creditos: $t('25.000 créditos por mês'), conexoes: $t('Conexões ilimitadas'),
+    itens: [$t('Tudo do Premium'), $t('Várias organizações (grupos e holdings)'), $t('Instalação na sua AWS com licença'),
+      $t('SLA de 99,9% e suporte 24x7'), $t('Agenda a partir de 5 minutos · crédito extra R$ 0,15'), $t('Gerente de conta e contrato com NF')],
+    cta: $t('Pedir proposta'),
   },
 ]
 
 const COMPARA = [
-  ['Onde roda', 'Na sua máquina', 'Nuvem DED AI', 'Nuvem DED AI', 'Nuvem DED AI ou sua nuvem'],
-  ['Créditos por mês', 'Sem cobrança', '1.000', '5.000', '25.000'],
-  ['Conexões', '10', '10', '50', 'Ilimitadas'],
-  ['Usuários', '5', 'Ilimitados', 'Ilimitados', 'Ilimitados'],
-  ['Todos os conectores', true, true, true, true],
-  ['LGPD (pseudonimização)', true, true, true, true],
-  ['Logs, alertas e app de monitoramento', true, true, true, true],
-  ['Lakehouse DED AI e fontes públicas', false, true, true, true],
-  ['Agenda mínima', '5 min', '1 hora', '15 min', '5 min'],
-  ['Construtor com IA', false, false, true, true],
-  ['Papel Tech lead', false, false, true, true],
-  ['Várias organizações', false, false, false, true],
-  ['Suporte', 'Sem suporte', 'E-mail · 2 dias úteis', 'Prioritário · 4 h úteis', '24x7 · SLA 99,9%'],
+  [$t('Onde roda'), $t('Na sua máquina'), $t('Nuvem DED AI'), $t('Nuvem DED AI'), $t('Nuvem DED AI ou sua nuvem')],
+  [$t('Créditos por mês'), $t('Sem cobrança'), '1.000', '5.000', '25.000'],
+  [$t('Conexões'), '10', '10', '50', $t('Ilimitadas')],
+  [$t('Usuários'), '5', $t('Ilimitados'), $t('Ilimitados'), $t('Ilimitados')],
+  [$t('Todos os conectores'), true, true, true, true],
+  [$t('LGPD (pseudonimização)'), true, true, true, true],
+  [$t('Logs, alertas e app de monitoramento'), true, true, true, true],
+  [$t('Lakehouse DED AI e fontes públicas'), false, true, true, true],
+  [$t('Agenda mínima'), '5 min', '1 hora', '15 min', '5 min'],
+  [$t('Construtor com IA'), false, false, true, true],
+  [$t('Papel Tech lead'), false, false, true, true],
+  [$t('Várias organizações'), false, false, false, true],
+  [$t('Suporte'), $t('Sem suporte'), $t('E-mail · 2 dias úteis'), $t('Prioritário · 4 h úteis'), $t('24x7 · SLA 99,9%')],
 ]
 
-const brl = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 0 })
+const brl = (v) => v.toLocaleString(LOCALE, { minimumFractionDigits: 0 })
 const valor = (p) => (p.mensal === null ? null : anual.value ? p.anual : p.mensal)
-const mensagem = (p) => (p.id === 'enterprise' ? 'Olá! Quero uma proposta do DED AI Hub Enterprise.'
-  : `Olá! Quero começar com o plano ${p.nome} do DED AI Hub${anual.value ? ' (anual)' : ''}.`)
+const mensagem = (p) => (p.id === 'enterprise' ? $t('Olá! Quero uma proposta do DED AI Hub Enterprise.')
+  : $t('Olá! Quero começar com o plano {v0} do DED AI Hub{v1}.', { v0: (p.nome), v1: (anual.value ? $t(' (anual)') : '') }))
 const economia = computed(() => Math.round((1 - 842 / 990) * 100))
 async function copiar() {
   try { await navigator.clipboard.writeText(COMANDO); copiado.value = true; setTimeout(() => (copiado.value = false), 2000) } catch { /* sem permissão */ }
@@ -74,9 +75,9 @@ async function copiar() {
 
 <template>
   <div class="precos">
-    <div class="periodo" role="group" aria-label="Período de cobrança">
-      <button :class="{ ativo: !anual }" @click="anual = false">Mensal</button>
-      <button :class="{ ativo: anual }" @click="anual = true">Anual <small>−{{ economia }}%</small></button>
+    <div class="periodo" role="group" :aria-label="$t('Período de cobrança')">
+      <button :class="{ ativo: !anual }" @click="anual = false">{{ $t('Mensal') }}</button>
+      <button :class="{ ativo: anual }" @click="anual = true">{{ $t('Anual') }} <small>−{{ economia }}%</small></button>
     </div>
 
     <div class="planos">
@@ -85,11 +86,11 @@ async function copiar() {
         <h3>{{ p.nome }}</h3>
         <p class="resumo">{{ p.resumo }}</p>
         <div class="valor">
-          <template v-if="valor(p) === 0"><strong>Grátis</strong></template>
-          <template v-else-if="valor(p) !== null"><span class="moeda">R$</span><strong>{{ brl(valor(p)) }}</strong><span class="mes">/mês</span></template>
-          <template v-else><span class="apartir">a partir de</span><span class="moeda">R$</span><strong>{{ brl(p.a_partir) }}</strong><span class="mes">/mês</span></template>
+          <template v-if="valor(p) === 0"><strong>{{ $t('Grátis') }}</strong></template>
+          <template v-else-if="valor(p) !== null"><span class="moeda">R$</span><strong>{{ brl(valor(p)) }}</strong><span class="mes">{{ $t('/mês') }}</span></template>
+          <template v-else><span class="apartir">{{ $t('a partir de') }}</span><span class="moeda">R$</span><strong>{{ brl(p.a_partir) }}</strong><span class="mes">{{ $t('/mês') }}</span></template>
         </div>
-        <p class="cobranca">{{ p.id === 'community' ? 'Licença Elastic 2.0 · docker compose' : p.mensal === null ? 'Contrato anual' : anual ? `R$ ${brl(p.anual * 12)} por ano` : 'Sem fidelidade' }}</p>
+        <p class="cobranca">{{ p.id === 'community' ? $t('Licença Elastic 2.0 · docker compose') : p.mensal === null ? $t('Contrato anual') : anual ? $t('R$ {v0} por ano', { v0: (brl(p.anual * 12)) }) : $t('Sem fidelidade') }}</p>
         <p class="cota"><b>{{ p.creditos }}</b><br />{{ p.conexoes }}</p>
         <ul><li v-for="i in p.itens" :key="i">{{ i }}</li></ul>
         <a v-if="p.href" :href="p.href" target="_blank" rel="noopener" class="btn" @click="emit('contato', 'precos-' + p.id)">{{ p.cta }}</a>
@@ -100,27 +101,26 @@ async function copiar() {
 
     <div class="instalar cartao">
       <div>
-        <h3>Prefere rodar na sua própria AWS?</h3>
-        <p>O Community sobe numa máquina pequena (2 vCPU e 2 GB, como uma t3.small) com um comando. Banco, login, painel e worker vêm juntos.
-          Para Premium ou Enterprise na sua nuvem, a DED AI envia uma chave de licença: é só colocar no arquivo <code>.env</code>.</p>
+        <h3>{{ $t('Prefere rodar na sua própria AWS?') }}</h3>
+        <p>{{ $t('O Community sobe numa máquina pequena (2 vCPU e 2 GB, como uma t3.small) com um comando. Banco, login, painel e worker vêm juntos. Para Premium ou Enterprise na sua nuvem, a DED AI envia uma chave de licença: é só colocar no arquivo') }} <code>.env</code>.</p>
       </div>
       <div class="cmd">
         <code>{{ COMANDO }}</code>
-        <button class="btn" @click="copiar">{{ copiado ? 'Copiado' : 'Copiar' }}</button>
+        <button class="btn" @click="copiar">{{ copiado ? $t('Copiado') : $t('Copiar') }}</button>
       </div>
     </div>
 
     <details class="tabela-planos">
-      <summary>Comparar os planos em detalhe</summary>
+      <summary>{{ $t('Comparar os planos em detalhe') }}</summary>
       <div class="rolagem">
         <table>
-          <thead><tr><th></th><th>Community</th><th>Essencial</th><th>Premium</th><th>Enterprise</th></tr></thead>
+          <thead><tr><th></th><th>{{ $t('Community') }}</th><th>{{ $t('Essencial') }}</th><th>{{ $t('Premium') }}</th><th>{{ $t('Enterprise') }}</th></tr></thead>
           <tbody>
             <tr v-for="l in COMPARA" :key="l[0]">
               <th>{{ l[0] }}</th>
               <td v-for="(c, i) in l.slice(1)" :key="i">
-                <span v-if="c === true" class="sim" aria-label="Sim">✓</span>
-                <span v-else-if="c === false" class="nao" aria-label="Não">—</span>
+                <span v-if="c === true" class="sim" :aria-label="$t('Sim')">✓</span>
+                <span v-else-if="c === false" class="nao" :aria-label="$t('Não')">—</span>
                 <template v-else>{{ c }}</template>
               </td>
             </tr>
@@ -129,10 +129,7 @@ async function copiar() {
       </div>
     </details>
 
-    <p class="nota-creditos">Como os créditos funcionam: cada execução de uma integração consome de 1 a 3 créditos, conforme a fonte
-      (arquivo e dados públicos 1, banco 2, API e sistemas 3), mais 1 se a entrega for num destino seu. No Essencial isso dá cerca de
-      400 execuções por mês: 13 integrações rodando todo dia. Execução que falha devolve os créditos. Todos os planos na nuvem
-      começam com 14 dias grátis, sem cartão. Valores em reais, sem impostos.</p>
+    <p class="nota-creditos">{{ $t('Como os créditos funcionam: cada execução de uma integração consome de 1 a 3 créditos, conforme a fonte (arquivo e dados públicos 1, banco 2, API e sistemas 3), mais 1 se a entrega for num destino seu. No Essencial isso dá cerca de 400 execuções por mês: 13 integrações rodando todo dia. Execução que falha devolve os créditos. Todos os planos na nuvem começam com 14 dias grátis, sem cartão. Valores em reais, sem impostos.') }}</p>
   </div>
 </template>
 

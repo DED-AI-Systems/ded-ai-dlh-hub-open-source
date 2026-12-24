@@ -11,6 +11,7 @@ import EditorStreams from '../../components/EditorStreams.vue'
 import PoliticaPii from '../../components/PoliticaPii.vue'
 import { db, fmt, tarefa, AGENDAS } from '../../supabase.js'
 import { store } from '../../store.js'
+import { t as $t } from '../../i18n.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -53,7 +54,7 @@ const atual = computed(() => execucoes.value.find(e => ['pendente', 'executando'
 const ultima = computed(() => execucoes.value.find(e => !['pendente', 'executando'].includes(e.status)))
 const ultimaOk = computed(() => execucoes.value.find(e => e.status === 'ok'))
 const streamsSel = computed(() => (conexao.value?.streams || []).filter(s => s.selected))
-const agendaTxt = computed(() => AGENDAS.find(a => a.cron === conexao.value?.agenda)?.label || conexao.value?.agenda || 'Manual')
+const agendaTxt = computed(() => AGENDAS.find(a => a.cron === conexao.value?.agenda)?.label || conexao.value?.agenda || $t('Manual'))
 // Estatística do stream: na raiz (worker) ou por etapa (Airflow: leitura tem os dados pessoais, organização o tamanho)
 const estat = (n) => { const x = ultimaOk.value?.estatisticas || {}; return x[n] || (x.ingest?.[n] || x.refine?.[n] ? { ...(x.refine?.[n] || {}), ...(x.ingest?.[n] || {}) } : null) }
 const estadoDe = (n) => estados.value.find(e => e.stream === n)
@@ -72,25 +73,25 @@ async function salvar() {
     const { nome, agenda, ativa, streams, politica_pii, excecoes_pii } = edicao.value
     conexao.value = await db.update('conexoes', id, { nome, agenda, ativa, streams, politica_pii, excecoes_pii })
     edicao.value = JSON.parse(JSON.stringify(conexao.value))
-    ok.value = 'Alterações salvas.'
+    ok.value = $t('Alterações salvas.')
   } catch (e) { erro.value = e.message }
 }
 async function atualizarSchema() {
-  erro.value = ''; ocupado.value = 'Lendo as tabelas da fonte…'
+  erro.value = ''; ocupado.value = $t('Lendo as tabelas da fonte…')
   try {
     await tarefa('listar_streams', fonte.value.id)
     fonte.value = await db.get('fontes', fonte.value.id)
     const nomes = new Set(fonte.value.catalogo.streams.map(s => s.name))
     const sumiram = edicao.value.streams.filter(s => s.selected && !nomes.has(s.name)).map(s => s.name)
-    ok.value = sumiram.length ? `Lista atualizada. Não existem mais na fonte: ${sumiram.join(', ')}` : 'Lista de tabelas atualizada.'
+    ok.value = sumiram.length ? $t('Lista atualizada. Não existem mais na fonte: {v0}', { v0: (sumiram.join(', ')) }) : $t('Lista de tabelas atualizada.')
   } catch (e) { erro.value = e.message } finally { ocupado.value = '' }
 }
 async function zerar(stream = null) {
-  if (!confirm(stream ? `Na próxima sincronização, ${stream} será lido do zero. Continuar?` : 'Na próxima sincronização, todos os streams incrementais serão lidos do zero. Continuar?')) return
+  if (!confirm(stream ? $t('Na próxima sincronização, {v0} será lido do zero. Continuar?', { v0: (stream) }) : $t('Na próxima sincronização, todos os streams incrementais serão lidos do zero. Continuar?'))) return
   try { const n = await db.rpc('zerar_estado', { p_conexao: id, p_stream: stream }); ok.value = `${n} estado(s) zerado(s).`; await carregar() } catch (e) { erro.value = e.message }
 }
 async function excluir() {
-  if (!confirm('Excluir esta conexão e o histórico dela? Os dados já gravados no destino continuam lá.')) return
+  if (!confirm($t('Excluir esta conexão e o histórico dela? Os dados já gravados no destino continuam lá.'))) return
   try { await db.remove('conexoes', id); router.push('/app/conexoes') } catch (e) { erro.value = e.message }
 }
 function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
@@ -98,7 +99,7 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
 
 <template>
   <section v-if="conexao">
-    <router-link to="/app/conexoes" class="voltar">← Conexões</router-link>
+    <router-link to="/app/conexoes" class="voltar">{{ $t('← Conexões') }}</router-link>
     <header class="linha cab">
       <div class="fluxo">
         <router-link :to="`/app/fontes/${fonte.id}`" class="linha"><ConectorIcone :titulo="conectores[fonte.conector]?.titulo" :categoria="conectores[fonte.conector]?.categoria" />{{ fonte.nome }}</router-link>
@@ -107,14 +108,14 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
       </div>
       <span class="espaco" />
       <template v-if="store.podeExecutar">
-        <button v-if="atual?.status === 'pendente'" class="btn" @click="cancelar">Cancelar</button>
-        <button class="btn btn-primario" :disabled="!!atual" @click="sincronizar">{{ atual ? 'Sincronizando…' : 'Sincronizar agora' }}</button>
+        <button v-if="atual?.status === 'pendente'" class="btn" @click="cancelar">{{ $t('Cancelar') }}</button>
+        <button class="btn btn-primario" :disabled="!!atual" @click="sincronizar">{{ atual ? $t('Sincronizando…') : $t('Sincronizar agora') }}</button>
       </template>
     </header>
-    <h1 class="nome">{{ conexao.nome }} <span v-if="!conexao.ativa" class="selo">Pausada</span></h1>
+    <h1 class="nome">{{ conexao.nome }} <span v-if="!conexao.ativa" class="selo">{{ $t('Pausada') }}</span></h1>
 
     <nav class="abas">
-      <button v-for="[k, t] in [['status', 'Status'], ['historico', 'Histórico'], ['streams', 'Streams'], ['config', 'Configurações']]" :key="k"
+      <button v-for="[k, t] in [['status', $t('Status')], ['historico', $t('Histórico')], ['streams', $t('Streams')], ['config', $t('Configurações')]]" :key="k"
         :class="{ ativa: aba === k }" @click="trocarAba(k)">{{ t }}</button>
     </nav>
     <p v-if="erro" class="alerta">{{ erro }}</p>
@@ -124,21 +125,21 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
     <!-- STATUS -->
     <div v-if="aba === 'status'">
       <div class="kpis">
-        <div class="cartao cartao-in"><small>Situação</small><StatusExecucao :execucao="atual || ultima" /></div>
-        <div class="cartao cartao-in"><small>Última com sucesso</small><strong>{{ fmt.relativo(ultimaOk?.finalizada_em) }}</strong></div>
-        <div class="cartao cartao-in"><small>Linhas na última</small><strong>{{ fmt.num(ultimaOk?.linhas) }}</strong></div>
-        <div class="cartao cartao-in"><small>Frequência</small><strong>{{ agendaTxt }}</strong><small v-if="conexao.proxima_execucao">próxima {{ fmt.data(conexao.proxima_execucao) }}</small></div>
+        <div class="cartao cartao-in"><small>{{ $t('Situação') }}</small><StatusExecucao :execucao="atual || ultima" /></div>
+        <div class="cartao cartao-in"><small>{{ $t('Última com sucesso') }}</small><strong>{{ fmt.relativo(ultimaOk?.finalizada_em) }}</strong></div>
+        <div class="cartao cartao-in"><small>{{ $t('Linhas na última') }}</small><strong>{{ fmt.num(ultimaOk?.linhas) }}</strong></div>
+        <div class="cartao cartao-in"><small>{{ $t('Frequência') }}</small><strong>{{ agendaTxt }}</strong><small v-if="conexao.proxima_execucao">{{ $t('próxima {p0}', { p0: (fmt.data(conexao.proxima_execucao)) }) }}</small></div>
       </div>
       <ErroExecucao v-if="ultima?.status === 'falhou'" :key="ultima.id" :chave="ultima.id" :erro="ultima.erro || 'falhou'" />
       <DiagramaConexao v-if="fonte && destino" :conexao="conexao" :fonte="fonte" :destino="destino" :conectores="conectores"
         :execucao="atual || ultima" :ultima-ok="ultimaOk" />
       <div class="cartao">
         <table class="tabela">
-          <thead><tr><th>Stream</th><th>Modo</th><th>Linhas (última)</th><th>Tamanho</th><th>Dados pessoais tratados</th><th>Estado incremental</th></tr></thead>
+          <thead><tr><th>{{ $t('Stream') }}</th><th>{{ $t('Modo') }}</th><th>{{ $t('Linhas (última)') }}</th><th>{{ $t('Tamanho') }}</th><th>{{ $t('Dados pessoais tratados') }}</th><th>{{ $t('Estado incremental') }}</th></tr></thead>
           <tbody>
             <tr v-for="s in streamsSel" :key="s.name">
               <td class="mono">{{ s.name }}</td>
-              <td>{{ s.sync_mode === 'incremental' ? `Incremental · ${s.cursor}` : 'Completa' }}</td>
+              <td>{{ s.sync_mode === 'incremental' ? `Incremental · ${s.cursor}` : $t('Completa') }}</td>
               <td>{{ fmt.num(estat(s.name)?.linhas) }}</td>
               <td>{{ fmt.bytes(estat(s.name)?.bytes) }}</td>
               <td>
@@ -155,7 +156,7 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
     <!-- HISTÓRICO -->
     <div v-if="aba === 'historico'" class="cartao">
       <table class="tabela">
-        <thead><tr><th>Status</th><th>Início</th><th>Duração</th><th>Linhas</th><th>Tamanho</th><th>Origem</th></tr></thead>
+        <thead><tr><th>{{ $t('Status') }}</th><th>{{ $t('Início') }}</th><th>{{ $t('Duração') }}</th><th>{{ $t('Linhas') }}</th><th>{{ $t('Tamanho') }}</th><th>{{ $t('Origem') }}</th></tr></thead>
         <tbody>
           <template v-for="e in execucoes" :key="e.id">
             <tr class="clicavel" @click="aberta = aberta === e.id ? null : e.id">
@@ -164,48 +165,48 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
               <td>{{ fmt.duracao(e.iniciada_em, e.finalizada_em) }}</td>
               <td>{{ fmt.num(e.linhas) }}</td>
               <td>{{ fmt.bytes(e.bytes) }}</td>
-              <td class="muted">{{ { manual: 'Manual', agenda: 'Agendada', api: 'API' }[e.gatilho] }}</td>
+              <td class="muted">{{ { manual: $t('Manual'), agenda: $t('Agendada'), api: 'API' }[e.gatilho] }}</td>
             </tr>
             <tr v-if="aberta === e.id"><td colspan="6" class="log-cel">
               <ErroExecucao :erro="e.erro" :fechavel="false" />
               <BaixarDados v-if="e.status === 'ok'" :execucao="e" compacto class="baixar-hist" />
-              <pre class="log">{{ e.log || 'Sem log ainda.' }}</pre>
+              <pre class="log">{{ e.log || $t('Sem log ainda.') }}</pre>
             </td></tr>
           </template>
         </tbody>
       </table>
-      <p v-if="!execucoes.length" class="vazio">Nenhuma sincronização ainda.</p>
+      <p v-if="!execucoes.length" class="vazio">{{ $t('Nenhuma sincronização ainda.') }}</p>
     </div>
 
     <!-- STREAMS -->
     <div v-if="aba === 'streams'">
       <div class="linha" style="margin-bottom:12px">
         <span class="espaco" />
-        <button v-if="store.podeEditar" class="btn btn-p" :disabled="!!ocupado" @click="atualizarSchema">Atualizar lista de tabelas</button>
-        <button v-if="store.podeOperar" class="btn btn-p" @click="zerar()">Ler tudo do zero</button>
+        <button v-if="store.podeEditar" class="btn btn-p" :disabled="!!ocupado" @click="atualizarSchema">{{ $t('Atualizar lista de tabelas') }}</button>
+        <button v-if="store.podeOperar" class="btn btn-p" @click="zerar()">{{ $t('Ler tudo do zero') }}</button>
       </div>
       <EditorStreams v-model="edicao.streams" :catalogo="fonte.catalogo?.streams || []" :somente-leitura="!store.podeEditar" />
       <div v-if="store.podeEditar" class="linha" style="margin-top:14px">
-        <span class="espaco" /><button class="btn btn-primario" :disabled="!mudou" @click="salvar">Salvar alterações</button>
+        <span class="espaco" /><button class="btn btn-primario" :disabled="!mudou" @click="salvar">{{ $t('Salvar alterações') }}</button>
       </div>
     </div>
 
     <!-- CONFIGURAÇÕES -->
     <div v-if="aba === 'config'" class="cartao cartao-in estreito">
       <fieldset :disabled="!store.podeEditar">
-        <label class="campo"><span>Nome</span><input v-model="edicao.nome" /></label>
-        <label class="campo"><span>Frequência</span>
+        <label class="campo"><span>{{ $t('Nome') }}</span><input v-model="edicao.nome" /></label>
+        <label class="campo"><span>{{ $t('Frequência') }}</span>
           <select v-model="edicao.agenda"><option v-for="a in AGENDAS" :key="a.cron" :value="a.cron">{{ a.label }}</option>
             <option v-if="!AGENDAS.some(a => a.cron === edicao.agenda)" :value="edicao.agenda">{{ edicao.agenda }}</option></select>
-          <small>Horário de Brasília.</small>
+          <small>{{ $t('Horário de Brasília.') }}</small>
         </label>
-        <label class="linha campo"><input v-model="edicao.ativa" type="checkbox" /> <span>Conexão ativa (desmarque para pausar a agenda)</span></label>
-        <h3 style="margin:8px 0">Dados pessoais (LGPD)</h3>
+        <label class="linha campo"><input v-model="edicao.ativa" type="checkbox" /> <span>{{ $t('Conexão ativa (desmarque para pausar a agenda)') }}</span></label>
+        <h3 style="margin:8px 0">{{ $t('Dados pessoais (LGPD)') }}</h3>
         <PoliticaPii v-model:politica="edicao.politica_pii" v-model:excecoes="edicao.excecoes_pii" :somente-leitura="!store.podeEditar" />
       </fieldset>
       <div v-if="store.podeEditar" class="linha" style="margin-top:16px">
-        <button class="btn btn-perigo" @click="excluir">Excluir conexão</button>
-        <span class="espaco" /><button class="btn btn-primario" :disabled="!mudou" @click="salvar">Salvar alterações</button>
+        <button class="btn btn-perigo" @click="excluir">{{ $t('Excluir conexão') }}</button>
+        <span class="espaco" /><button class="btn btn-primario" :disabled="!mudou" @click="salvar">{{ $t('Salvar alterações') }}</button>
       </div>
     </div>
   </section>
