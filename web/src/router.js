@@ -14,7 +14,8 @@ const routes = [
     path: '/app',
     component: () => import('./layouts/AppLayout.vue'),
     children: [
-      { path: '', redirect: '/app/conexoes' },
+      { path: '', redirect: '/app/painel' },
+      app('painel', 'Painel'),
       app('conexoes', 'Conexoes'),
       app('conexoes/nova', 'ConexaoNova', { gerir: true }),
       app('conexoes/:id', 'Conexao'),

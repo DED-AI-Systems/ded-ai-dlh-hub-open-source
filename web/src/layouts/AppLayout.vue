@@ -12,6 +12,7 @@ const route = useRoute()
 // Sem organização ainda: só as páginas da equipe DED AI abrem (para criar a primeira)
 const semOrg = computed(() => !store.orgs.length && !(store.superAdmin && ['/app/organizacoes', '/app/construtor', '/app/auditoria'].includes(route.path)))
 const nav = computed(() => [
+  { to: '/app/painel', label: 'Painel', icone: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z' },
   { to: '/app/conexoes', label: 'Conexões', icone: 'M4 12h6m4 0h6M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0' },
   { to: '/app/processos', label: 'Processos', icone: 'M4 6h4v4H4zM16 14h4v4h-4zM10 6h10M4 14h6M8 8h6a2 2 0 0 1 2 2v4' },
   { to: '/app/fontes', label: 'Fontes', icone: 'M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3Zm0 0v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3' },
@@ -32,7 +33,7 @@ const statusOrg = computed(() => {
   if (o.status === 'suspensa' || o.status === 'cancelada') return { cls: 'erro', txt: o.status === 'suspensa' ? 'Suspensa' : 'Cancelada' }
   return null
 })
-function mudarOrg(e) { trocarOrg(e.target.value); router.push('/app/conexoes') }
+function mudarOrg(e) { trocarOrg(e.target.value); router.push('/app/painel') }
 async function sair() { await supabase.auth.signOut(); router.push('/app/entrar') }
 </script>
 

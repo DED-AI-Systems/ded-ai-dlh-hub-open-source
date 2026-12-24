@@ -24,7 +24,7 @@ async function salvar() {
   if (error) { erro.value = traduzir(error.message); return }
   store.pronto = false
   await carregarSessao()
-  router.push('/app/conexoes')
+  router.push('/app/painel')
 }
 </script>
 <template>

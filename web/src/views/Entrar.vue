@@ -32,7 +32,7 @@ async function entrar() {
   store.pronto = false
   await carregarSessao()
   if (!store.user) { erro.value = store.bloqueio || 'Não foi possível entrar.'; return }
-  router.push(route.query.volta || '/app/conexoes')
+  router.push(route.query.volta || '/app/painel')
 }
 async function esqueci() {
   erro.value = ''; ok.value = ''
