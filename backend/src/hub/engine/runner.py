@@ -17,6 +17,7 @@ from hub.config import settings
 from hub.connectors.base import ConnectorError, StreamSpec, WriteContext
 from hub.connectors.registry import destination_class, source_class
 from hub.crypto import read_secret
+from hub.engine.frescor import Frescor
 from hub.governance import pii
 from hub.models import Conexao, Destino, EstadoStream, Execucao, Fonte
 from hub.timeutil import now
@@ -105,6 +106,7 @@ def run_execution(session: Session, execucao: Execucao) -> Execucao:
             applied: dict[str, str] = {}
             new_state = None
             rows_read = 0
+            frescor = Frescor(spec.cursor)
             try:
                 for batch in source.read(spec, state):
                     if batch.state is not None:
@@ -113,6 +115,7 @@ def run_execution(session: Session, execucao: Execucao) -> Execucao:
                     if table.num_columns == 0 or table.num_rows == 0:
                         continue
                     rows_read += table.num_rows
+                    frescor.observar(table)  # antes da LGPD: a coluna de data pode sair na política
                     if not detected:
                         detected = pii.detect(table)
                         if detected:
@@ -143,6 +146,8 @@ def run_execution(session: Session, execucao: Execucao) -> Execucao:
                         writer = destination.open_stream(ctx, table.schema)
                     writer.ctx.pii_policy = applied
                     writer.write(table)
+                if writer is not None:
+                    writer.ctx.frescor = frescor.resultado()
                 result = writer.close() if writer else None
             except Exception:
                 if writer is not None:
@@ -164,6 +169,7 @@ def run_execution(session: Session, execucao: Execucao) -> Execucao:
                 "pii": {k: {"tipo": detected[k], "politica": v} for k, v in applied.items()},
                 "estado": new_state,
                 "linhas_lidas": rows_read,
+                "frescor": frescor.resultado(),
             }
             execucao.estatisticas = dict(stats)
             execucao.linhas = sum(v["linhas"] for v in stats.values())

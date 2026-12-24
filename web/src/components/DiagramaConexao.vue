@@ -31,6 +31,8 @@ function est(e, nome) {
   const s = e?.estatisticas || {}
   return s[nome] || s.refine?.[nome] || s.entrega?.[nome] || s.ingest?.[nome] || null
 }
+// Frescor gravado pelo ingest/worker em estatisticas.<stream>.frescor
+const frescorStream = (nome) => props.ultimaOk?.estatisticas?.ingest?.[nome]?.frescor || props.ultimaOk?.estatisticas?.[nome]?.frescor || null
 function pii(nome) {
   const s = props.ultimaOk?.estatisticas || {}
   return (s[nome] || s.ingest?.[nome] || s.refine?.[nome] || {}).pii || {}
@@ -199,6 +201,10 @@ async function copiar(t) { try { await navigator.clipboard.writeText(t) } catch 
         <ul class="fatos">
           <li><span>Modo</span>{{ streamSel.sync_mode === 'incremental' ? `Incremental por ${streamSel.cursor} (só o que mudou)` : 'Completa (a tabela inteira a cada execução)' }}</li>
           <li><span>Linhas na última</span>{{ fmt.num(est(ultimaOk, streamSel.name)?.linhas) }}</li>
+          <li v-if="frescorStream(streamSel.name)"><span>Dado mais recente</span>
+            <template v-if="frescorStream(streamSel.name).dado_mais_recente">{{ fmt.data(frescorStream(streamSel.name).dado_mais_recente) }}
+              <small class="muted">({{ frescorStream(streamSel.name).coluna }}, {{ fmt.relativo(frescorStream(streamSel.name).dado_mais_recente) }})</small></template>
+            <template v-else>a fonte não tem coluna de data · lido {{ fmt.relativo(frescorStream(streamSel.name).lido_em) }}</template></li>
           <li><span>Dados pessoais</span>
             <template v-if="Object.keys(pii(streamSel.name)).length"><span v-for="(p, c) in pii(streamSel.name)" :key="c" class="selo aviso">{{ c }}: {{ p.politica }}</span></template>
             <template v-else>nenhum detectado</template></li>

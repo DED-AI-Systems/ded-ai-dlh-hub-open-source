@@ -97,6 +97,7 @@ class WriteContext:
     source_connector: str
     pii_columns: dict[str, str] = field(default_factory=dict)  # coluna -> tipo de dado pessoal
     pii_policy: dict[str, str] = field(default_factory=dict)  # coluna -> keep/mask/hash/drop
+    frescor: dict = field(default_factory=dict)  # registro mais recente da fonte (engine/frescor.py)
 
 
 @dataclass

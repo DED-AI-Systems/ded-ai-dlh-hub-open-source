@@ -569,3 +569,41 @@ select (select limite_conexoes = 10 and limite_usuarios = 5 from "HubDedAI".plan
 \endif
 rollback;
 select 'LIMITES COMMUNITY: todos os testes passaram' as resultado;
+
+-- 15. FRESCOR: execução ok copia o dado mais recente de cada stream; sem dado novo, mantém o último.
+reset role;
+select set_config('request.jwt.claims', '', false);
+begin;
+insert into "HubDedAI".execucoes (conexao_id, organizacao_id, status, estatisticas)
+select id, organizacao_id, 'ok', jsonb_build_object('ingest', jsonb_build_object(
+  'vendas', jsonb_build_object('linhas', 10, 'frescor', jsonb_build_object('coluna', 'updated_at', 'metodo', 'coluna',
+            'dado_mais_recente', '2026-12-20T10:00:00Z', 'lido_em', '2026-12-24T10:00:00Z')),
+  'clientes', jsonb_build_object('linhas', 3, 'frescor', jsonb_build_object('coluna', null, 'metodo', 'leitura',
+            'dado_mais_recente', null, 'lido_em', '2026-12-24T10:00:00Z'))))
+from "HubDedAI".conexoes where nome = 'c1';
+insert into "HubDedAI".execucoes (conexao_id, organizacao_id, status, estatisticas)
+select id, organizacao_id, 'ok', jsonb_build_object('vendas', jsonb_build_object('linhas', 0,
+  'frescor', jsonb_build_object('coluna', 'updated_at', 'metodo', 'leitura', 'dado_mais_recente', null, 'lido_em', '2026-12-25T10:00:00Z')))
+from "HubDedAI".conexoes where nome = 'c1';
+select (select dado_mais_recente = '2026-12-20T10:00:00Z' and metodo = 'coluna' and lido_em = '2026-12-25T10:00:00Z'
+          from "HubDedAI".frescor where stream = 'vendas')
+   and (select metodo = 'leitura' and dado_mais_recente is null from "HubDedAI".frescor where stream = 'clientes') as frescor_ok \gset
+\if :frescor_ok
+\else
+  select 1/0 as frescor_errado;
+\endif
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select (select count(*) from "HubDedAI".frescor) = 0 as frescor_isolado \gset
+\if :frescor_isolado
+\else
+  select 1/0 as frescor_vazou_para_outra_org;
+\endif
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select (select count(*) from "HubDedAI".frescor) = 2 as frescor_visivel \gset
+\if :frescor_visivel
+\else
+  select 1/0 as frescor_nao_visivel_para_a_org;
+\endif
+reset role;
+rollback;
+select 'FRESCOR: todos os testes passaram' as resultado;

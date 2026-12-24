@@ -14,7 +14,7 @@ import { SITE_PRECOS } from '../../edicao.js'
 const router = useRouter()
 const DIAS = 14
 const conexoes = ref([]), execucoes = ref([]), rodando = ref([]), fontes = ref([]), destinos = ref([])
-const membros = ref([]), conectores = ref({}), plano = ref(null), creditos = ref(null)
+const membros = ref([]), conectores = ref({}), plano = ref(null), creditos = ref(null), frescor = ref([])
 const erro = ref(''), carregando = ref(true), atualizado = ref(null)
 let timer
 
@@ -23,7 +23,7 @@ async function carregar() {
   if (!org) return
   try {
     const desde = new Date(Date.now() - DIAS * 86400000); desde.setHours(0, 0, 0, 0)
-    const [cx, ex, rd, fo, de, me, cn, o] = await Promise.all([
+    const [cx, ex, rd, fo, de, me, cn, o, fr] = await Promise.all([
       db.list('conexoes', { select: 'id,nome,ativa,agenda,proxima_execucao,fonte:fontes(id,nome,conector),destino:destinos(id,nome,conector)', eq: { organizacao_id: org }, order: 'nome', asc: true }),
       supabase.from('execucoes').select('id,conexao_id,status,criada_em,iniciada_em,finalizada_em,linhas,erro')
         .eq('organizacao_id', org).gte('criada_em', desde.toISOString()).order('criada_em', { ascending: false }).limit(3000),
@@ -34,10 +34,11 @@ async function carregar() {
       db.list('membros', { eq: { organizacao_id: org }, order: 'criado_em', asc: true }),
       Object.keys(conectores.value).length ? null : db.list('conectores', { select: 'id,titulo,categoria', order: null }),
       plano.value ? null : db.get('organizacoes', org, 'plano_id').then(r => db.get('planos', r.plano_id)),
+      db.list('frescor', { eq: { organizacao_id: org }, order: null }).catch(() => []),
     ])
     if (ex.error) throw ex.error
     conexoes.value = cx; execucoes.value = ex.data || []; rodando.value = rd
-    fontes.value = fo; destinos.value = de; membros.value = me
+    fontes.value = fo; destinos.value = de; membros.value = me; frescor.value = fr
     if (cn) conectores.value = Object.fromEntries(cn.map(c => [c.id, c]))
     if (o) plano.value = o
     if (!store.semCreditos) creditos.value = await db.rpc('creditos_resumo', { p_org: org }).catch(() => null)
@@ -67,6 +68,22 @@ const recursosComErro = computed(() => [
   ...fontes.value.filter(f => f.ultimo_teste_ok === false).map(f => ({ ...f, tipo: 'fonte', link: `/app/fontes/${f.id}` })),
   ...destinos.value.filter(d => d.ultimo_teste_ok === false).map(d => ({ ...d, tipo: 'destino', link: `/app/destinos/${d.id}` })),
 ])
+
+// Frescor: por conexão, o stream mais desatualizado (o registro mais recente mais antigo)
+const frescorDe = computed(() => {
+  const m = {}
+  for (const f of frescor.value) {
+    const x = m[f.conexao_id] || (m[f.conexao_id] = { streams: [], pior: null, semData: 0 })
+    x.streams.push(f)
+    if (!f.dado_mais_recente) x.semData++
+    else if (!x.pior || new Date(f.dado_mais_recente) < new Date(x.pior.dado_mais_recente)) x.pior = f
+  }
+  return m
+})
+const horas = (v) => (Date.now() - new Date(v)) / 3600000
+const nivelFrescor = (f) => (!f?.pior ? '' : horas(f.pior.dado_mais_recente) <= 24 ? 'ok' : horas(f.pior.dado_mais_recente) <= 72 ? 'aviso' : 'erro')
+const tituloFrescor = (f) => f?.streams.map(s => `${s.stream}: ${s.dado_mais_recente ? fmt.data(s.dado_mais_recente) + ' (' + s.coluna + ')' : 'sem coluna de data · lido ' + fmt.relativo(s.lido_em)}`).join('\n')
+const desatualizadas = computed(() => conexoes.value.filter(c => c.ativa && nivelFrescor(frescorDe.value[c.id]) === 'erro'))
 
 // Gráfico: execuções por dia (ok e falha)
 const porDia = computed(() => {
@@ -138,11 +155,13 @@ const ir = (p) => router.push(p)
     <p v-if="erro" class="alerta">{{ erro }}</p>
 
     <!-- Atenção -->
-    <div v-if="comFalha.length || recursosComErro.length" class="cartao atencao">
+    <div v-if="comFalha.length || recursosComErro.length || desatualizadas.length" class="cartao atencao">
       <strong>Precisa de atenção</strong>
       <ul>
         <li v-for="c in comFalha" :key="c.id"><router-link :to="`/app/conexoes/${c.id}`">{{ c.nome }}</router-link>
           <span class="muted">falhou {{ fmt.relativo(ultima[c.id].criada_em) }}</span></li>
+        <li v-for="c in desatualizadas" :key="'d' + c.id"><router-link :to="`/app/conexoes/${c.id}`">{{ c.nome }}</router-link>
+          <span class="muted">dado mais recente da fonte é de {{ fmt.relativo(frescorDe[c.id].pior.dado_mais_recente) }} ({{ frescorDe[c.id].pior.stream }})</span></li>
         <li v-for="r in recursosComErro" :key="r.tipo + r.id"><router-link :to="r.link">{{ r.nome }}</router-link>
           <span class="muted">{{ r.tipo === 'fonte' ? 'fonte' : 'destino' }} sem acesso no último teste</span></li>
       </ul>
@@ -217,20 +236,25 @@ const ir = (p) => router.push(p)
       <div class="cab-bloco"><h3>Saúde das conexões</h3><router-link to="/app/conexoes" class="muted">Ver todas →</router-link></div>
       <p v-if="!carregando && !conexoes.length" class="muted vazio-in">Nenhuma conexão ainda.
         <router-link v-if="store.podeEditar" to="/app/conexoes/nova">Criar a primeira</router-link></p>
-      <table v-else class="tabela">
-        <thead><tr><th>Conexão</th><th>Fonte → destino</th><th>Última execução</th><th>Linhas</th><th>Duração</th><th>Frequência</th></tr></thead>
+      <div v-else class="rolagem"><table class="tabela">
+        <thead><tr><th>Conexão</th><th>Fonte → destino</th><th>Última execução</th><th title="Data do registro mais recente que veio da fonte">Frescor</th><th>Linhas</th><th>Duração</th><th>Frequência</th></tr></thead>
         <tbody>
           <tr v-for="c in saude" :key="c.id" class="clicavel" :class="{ inativa: !c.ativa }" @click="ir(`/app/conexoes/${c.id}`)">
             <td><strong>{{ c.nome }}</strong><small v-if="!c.ativa" class="muted"> · pausada</small></td>
             <td><span class="linha"><ConectorIcone :titulo="conectores[c.fonte?.conector]?.titulo" :categoria="conectores[c.fonte?.conector]?.categoria" :tamanho="20" />{{ c.fonte?.nome }}
               <span class="muted">→</span><ConectorIcone :titulo="conectores[c.destino?.conector]?.titulo" categoria="destino" :tamanho="20" />{{ c.destino?.nome }}</span></td>
             <td><span class="linha"><StatusExecucao :status="ultima[c.id]?.status || (c.ativa ? 'pendente' : '')" /><small class="muted">{{ ultima[c.id] ? fmt.relativo(ultima[c.id].criada_em) : 'ainda não rodou' }}</small></span></td>
+            <td :title="tituloFrescor(frescorDe[c.id])">
+              <span v-if="frescorDe[c.id]?.pior" class="linha"><span class="ponto" :class="nivelFrescor(frescorDe[c.id])" />{{ fmt.relativo(frescorDe[c.id].pior.dado_mais_recente) }}</span>
+              <small v-else-if="frescorDe[c.id]" class="muted">sem data na fonte</small>
+              <span v-else class="muted">—</span>
+            </td>
             <td>{{ ultima[c.id] ? fmt.num(ultima[c.id].linhas) : '—' }}</td>
             <td class="muted">{{ ultima[c.id] ? fmt.duracao(ultima[c.id].iniciada_em, ultima[c.id].finalizada_em) : '—' }}</td>
             <td class="muted">{{ agendaTxt(c) }}</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
     </div>
 
     <!-- Falhas, fontes/destinos -->
@@ -305,7 +329,10 @@ const ir = (p) => router.push(p)
 .lista li.falha { flex-direction: column; align-items: stretch; gap: 2px; }
 .lista li.falha .linha { justify-content: space-between; }
 .lista li.falha > small { text-align: left; }
+.rolagem { overflow-x: auto; }
 .tabela td .linha { flex-wrap: nowrap; white-space: nowrap; }
 .inativa { opacity: .55; }
+.ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--texto-3); }
+.ponto.ok { background: var(--ok); } .ponto.aviso { background: var(--aviso); } .ponto.erro { background: var(--erro); }
 .aviso-in { margin: 12px 0 0; font-size: 13px; }
 </style>

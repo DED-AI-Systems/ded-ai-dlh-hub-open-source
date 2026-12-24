@@ -180,6 +180,7 @@ class _LakehouseWriter(StreamWriter):
                 ],
             },
             "totals": {"rows": self.rows, "bytes": self.bytes, "files": len(self.files)},
+            "freshness": self.ctx.frescor or None,
             "files": self.files,
         }
         self.store.put(f"{self.partition}/_manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2).encode())
