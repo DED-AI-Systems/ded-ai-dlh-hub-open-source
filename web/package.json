@@ -1,0 +1,22 @@
+{
+  "name": "ded-ai-dlh-hub-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.2.7",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.3",
+    "@supabase/supabase-js": "^2.50.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.3"
+  }
+}

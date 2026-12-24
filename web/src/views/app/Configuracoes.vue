@@ -1,0 +1,204 @@
+<script setup>
+import { SITE_PRECOS } from '../../edicao.js'
+// Organização: dados para a nota fiscal, membros e papéis, plano e faturas.
+import { onMounted, ref } from 'vue'
+import Cabecalho from '../../components/Cabecalho.vue'
+import { db, fmt, supabase, esperarTarefa } from '../../supabase.js'
+import { store, carregarOrgs, PAPEIS, nomePapel } from '../../store.js'
+
+const aba = ref('organizacao')
+const org = ref(null)
+const plano = ref(null)
+const membros = ref([])
+const faturas = ref([])
+const uso = ref({ conexoes: 0, linhas: 0 })
+const papelInicial = () => (store.papeisDoPlano().includes('qa') ? 'qa' : 'desenvolvedor')
+const convite = ref({ email: '', nome: '', papel: papelInicial() })
+const linkConvite = ref('')
+async function copiar() { try { await navigator.clipboard.writeText(linkConvite.value) } catch { /* sem permissão: o campo já está selecionável */ } }
+const erro = ref('')
+const ok = ref('')
+const ocupado = ref(false)
+
+async function carregar() {
+  try {
+    org.value = await db.get('organizacoes', store.orgId)
+    org.value.endereco = { logradouro: '', numero: '', bairro: '', cidade: '', uf: '', cep: '', ...org.value.endereco }
+    const inicioMes = new Date(); inicioMes.setDate(1); inicioMes.setHours(0, 0, 0, 0)
+    const [p, m, cx, ex] = await Promise.all([
+      db.get('planos', org.value.plano_id),
+      db.list('membros', { eq: { organizacao_id: store.orgId }, order: 'criado_em', asc: true }),
+      supabase.from('conexoes').select('id', { count: 'exact', head: true }).eq('organizacao_id', store.orgId),
+      supabase.from('execucoes').select('linhas').eq('organizacao_id', store.orgId).eq('status', 'ok').gte('criada_em', inicioMes.toISOString()),
+    ])
+    plano.value = p; membros.value = m
+    uso.value = { conexoes: cx.count || 0, linhas: (ex.data || []).reduce((s, e) => s + Number(e.linhas), 0) }
+    if (store.podeGerir) faturas.value = await db.list('faturas', { eq: { organizacao_id: store.orgId }, order: 'competencia' })
+  } catch (e) { erro.value = e.message }
+}
+onMounted(carregar)
+
+async function salvarOrg() {
+  erro.value = ''; ok.value = ''
+  try {
+    const { nome, documento, razao_social, inscricao_municipal, email_financeiro, telefone, endereco } = org.value
+    await db.update('organizacoes', store.orgId, { nome, documento, razao_social, inscricao_municipal, email_financeiro, telefone, endereco })
+    await carregarOrgs(); ok.value = 'Dados salvos.'
+  } catch (e) { erro.value = e.message }
+}
+async function convidar() {
+  erro.value = ''; ok.value = ''; linkConvite.value = ''; ocupado.value = true
+  try {
+    const t = await db.rpc('convidar', { p_organizacao: store.orgId, p_email: convite.value.email, p_papel: convite.value.papel, p_nome: convite.value.nome })
+    try {
+      const r = await esperarTarefa(t, 15000)
+      linkConvite.value = r.link_convite || ''
+      ok.value = r.link_convite ? `Sem servidor de e-mail nesta instalação: copie o link abaixo e mande para ${convite.value.email} (vale por 24 horas).`
+        : r.convite_enviado ? `Convite enviado para ${convite.value.email}.` : `${convite.value.email} já tinha conta e foi incluído.`
+    } catch {
+      ok.value = `Convite para ${convite.value.email} na fila: sai assim que o serviço de sincronização estiver ligado.`
+    }
+    convite.value = { email: '', nome: '', papel: papelInicial() }
+    await carregar()
+  } catch (e) { erro.value = e.message } finally { ocupado.value = false }
+}
+// Tech lead mexe em desenvolvedores e QAs; admin, em todos (menos em si mesmo).
+const podeMexer = (m) => m.user_id !== store.user.id && store.papeisQuePossoDar().includes(m.papel)
+async function mudarPapel(m, papel) {
+  const { error } = await supabase.from('membros').update({ papel }).eq('organizacao_id', store.orgId).eq('user_id', m.user_id)
+  if (error) erro.value = error.message; else m.papel = papel
+}
+async function remover(m) {
+  if (!confirm(`Remover ${m.email} desta organização?`)) return
+  const { error } = await supabase.from('membros').delete().eq('organizacao_id', store.orgId).eq('user_id', m.user_id)
+  if (error) erro.value = error.message; else membros.value = membros.value.filter(x => x.user_id !== m.user_id)
+}
+const pct = (v, lim) => (lim ? Math.min(100, Math.round((v / lim) * 100)) : 0)
+const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+</script>
+
+<template>
+  <section class="estreito">
+    <Cabecalho titulo="Configurações" :subtitulo="store.org?.nome" />
+    <nav class="abas">
+      <button v-for="[k, t] in [['organizacao', 'Organização'], ['membros', 'Membros'], ['plano', store.nuvem ? 'Plano e faturas' : 'Plano']]" :key="k"
+        :class="{ ativa: aba === k }" @click="aba = k">{{ t }}</button>
+      <router-link v-if="store.podeGerir" to="/app/auditoria" class="aud">Auditoria →</router-link>
+    </nav>
+    <p v-if="erro" class="alerta">{{ erro }}</p>
+    <p v-if="ok" class="alerta ok">{{ ok }}</p>
+    <p v-if="linkConvite" class="alerta ok link-convite"><input :value="linkConvite" readonly @focus="$event.target.select()" />
+      <button class="btn btn-secundario" @click="copiar">Copiar link</button></p>
+
+    <form v-if="aba === 'organizacao' && org" class="cartao cartao-in" @submit.prevent="salvarOrg">
+      <fieldset :disabled="!store.podeGerir">
+        <label class="campo"><span>Nome</span><input v-model="org.nome" required /></label>
+        <h3 class="sub">Dados para a nota fiscal (NFS-e)</h3>
+        <div class="grade-2">
+          <label class="campo"><span>CNPJ ou CPF</span><input v-model="org.documento" /></label>
+          <label class="campo"><span>Razão social</span><input v-model="org.razao_social" /></label>
+          <label class="campo"><span>Inscrição municipal</span><input v-model="org.inscricao_municipal" /></label>
+          <label class="campo"><span>E-mail do financeiro</span><input v-model="org.email_financeiro" type="email" /></label>
+          <label class="campo"><span>Telefone</span><input v-model="org.telefone" /></label>
+          <label class="campo"><span>CEP</span><input v-model="org.endereco.cep" /></label>
+          <label class="campo"><span>Logradouro</span><input v-model="org.endereco.logradouro" /></label>
+          <label class="campo"><span>Número</span><input v-model="org.endereco.numero" /></label>
+          <label class="campo"><span>Bairro</span><input v-model="org.endereco.bairro" /></label>
+          <label class="campo"><span>Cidade / UF</span><span class="linha"><input v-model="org.endereco.cidade" /><input v-model="org.endereco.uf" maxlength="2" style="width:70px" /></span></label>
+        </div>
+      </fieldset>
+      <div v-if="store.podeGerir" class="linha"><span class="espaco" /><button class="btn btn-primario">Salvar</button></div>
+    </form>
+
+    <div v-if="aba === 'membros'">
+      <p v-if="store.podeConvidar && !store.papeisAvancados" class="muted plano-nota">O papel Tech lead faz parte dos planos Premium e Enterprise.
+        <a :href="SITE_PRECOS" target="_blank" rel="noopener">Ver planos</a></p>
+      <form v-if="store.podeConvidar" class="cartao cartao-in convite" @submit.prevent="convidar">
+        <label class="campo"><span>E-mail</span><input v-model="convite.email" type="email" required /></label>
+        <label class="campo"><span>Nome</span><input v-model="convite.nome" /></label>
+        <label class="campo"><span>Papel</span><select v-model="convite.papel"><option v-for="p in PAPEIS.filter(p => store.papeisDoPlano().includes(p.id))" :key="p.id" :value="p.id">{{ p.nome }}</option></select>
+          <small class="muted">{{ PAPEIS.find(p => p.id === convite.papel)?.desc }}</small></label>
+        <button class="btn btn-primario" :disabled="ocupado">{{ ocupado ? 'Enviando…' : 'Convidar' }}</button>
+      </form>
+      <div class="cartao">
+        <table class="tabela">
+          <thead><tr><th>Pessoa</th><th>Papel</th><th>Desde</th><th></th></tr></thead>
+          <tbody>
+            <tr v-for="m in membros" :key="m.user_id">
+              <td><strong>{{ m.nome || m.email }}</strong><small v-if="m.nome" class="muted" style="display:block">{{ m.email }}</small></td>
+              <td>
+                <select v-if="podeMexer(m)" :value="m.papel" style="width:150px" @change="mudarPapel(m, $event.target.value)">
+                  <option v-for="p in PAPEIS.filter(p => store.papeisDoPlano().includes(p.id) || p.id === m.papel)" :key="p.id" :value="p.id">{{ p.nome }}</option></select>
+                <span v-else class="selo" :title="PAPEIS.find(p => p.id === m.papel)?.desc">{{ nomePapel(m.papel) }}</span>
+              </td>
+              <td class="muted">{{ fmt.data(m.criado_em) }}</td>
+              <td><button v-if="podeMexer(m)" class="btn btn-p btn-perigo" @click="remover(m)">Remover</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div v-if="aba === 'plano' && plano">
+      <div class="cartao cartao-in">
+        <div class="linha"><h3>Plano {{ plano.nome }}</h3>
+          <span class="selo" :class="{ ok: org.status === 'ativa', aviso: org.status === 'teste', erro: ['suspensa', 'cancelada'].includes(org.status) }">{{ org.status }}</span>
+          <span class="espaco" /><a v-if="store.nuvem" class="btn btn-p" href="https://wa.me/5531983265605?text=Quero%20mudar%20o%20plano%20do%20Hub" target="_blank" rel="noopener">Mudar de plano</a>
+          <a v-else class="btn btn-p" :href="SITE_PRECOS" target="_blank" rel="noopener">Ver planos pagos</a></div>
+        <div v-if="!store.nuvem" class="edicao-info">
+          <p v-if="store.instancia.licenca">Instalação própria com licença de <strong>{{ store.instancia.licenca.cliente }}</strong>
+            {{ store.instancia.licenca.expira_em ? '· válida até ' + new Date(store.instancia.licenca.expira_em + 'T12:00').toLocaleDateString('pt-BR') : '' }}
+            · até {{ store.instancia.licenca.organizacoes }} organização(ões). Sem cobrança por execução: a máquina é sua.</p>
+          <p v-else>Edição <strong>Community</strong>, grátis, licença Elastic 2.0. Inclui o painel completo, todos os conectores, LGPD,
+            agenda, logs e alertas para 1 organização, sem cobrança por execução. Construtor com IA, papel Tech lead, várias
+            organizações e suporte com prazo fazem parte dos planos pagos: com uma chave de licença no <code>.env</code>, eles
+            aparecem aqui sem reinstalar.</p>
+        </div>
+        <p v-if="org.status === 'teste'" class="muted" style="margin-top:6px">Teste até {{ new Date(org.teste_ate + 'T12:00').toLocaleDateString('pt-BR') }}.</p>
+        <div class="uso">
+          <div><span>Conexões</span><strong>{{ uso.conexoes }} / {{ plano.limite_conexoes ?? '∞' }}</strong>
+            <div class="barra"><i :style="{ width: pct(uso.conexoes, plano.limite_conexoes) + '%' }" /></div></div>
+          <div><span>Linhas sincronizadas no mês</span><strong>{{ fmt.num(uso.linhas) }} / {{ plano.limite_linhas_mes ? fmt.num(plano.limite_linhas_mes) : '∞' }}</strong>
+            <div class="barra"><i :style="{ width: pct(uso.linhas, plano.limite_linhas_mes) + '%' }" /></div></div>
+        </div>
+      </div>
+      <div v-if="store.podeGerir && store.nuvem" class="cartao" style="margin-top:16px">
+        <table class="tabela">
+          <thead><tr><th>Competência</th><th>Descrição</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>NFS-e</th></tr></thead>
+          <tbody>
+            <tr v-for="f in faturas" :key="f.id">
+              <td>{{ new Date(f.competencia + 'T12:00').toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) }}</td>
+              <td>{{ f.descricao }}</td><td>{{ brl(f.valor) }}</td>
+              <td>{{ new Date(f.vencimento + 'T12:00').toLocaleDateString('pt-BR') }}</td>
+              <td><span class="selo" :class="{ ok: f.status === 'paga', erro: f.status === 'vencida', aviso: f.status === 'aberta' }">{{ f.status }}</span></td>
+              <td class="mono">{{ f.nfse_numero || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="!faturas.length" class="vazio">Nenhuma fatura ainda.</p>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.estreito { max-width: 980px; }
+.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--linha); margin-bottom: 20px; align-items: center; }
+.abas button { border: 0; background: none; padding: 10px 14px; font: 500 14.5px inherit; font-family: inherit; color: var(--texto-2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.abas button.ativa { color: var(--primaria); border-bottom-color: var(--primaria); }
+.aud { margin-left: auto; font-size: 14px; }
+.sub { margin: 8px 0 14px; font-size: 16px; }
+fieldset { border: 0; padding: 0; margin: 0; }
+.convite { display: grid; grid-template-columns: 2fr 1.5fr 1.3fr auto; gap: 12px; align-items: end; margin-bottom: 16px; }
+.convite .campo { margin: 0; }
+.uso { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 18px; }
+.uso span { color: var(--texto-2); font-size: 13px; display: block; }
+.uso strong { font-size: 18px; }
+.barra { height: 6px; background: #ececf2; border-radius: 99px; margin-top: 6px; overflow: hidden; }
+.barra i { display: block; height: 100%; background: var(--primaria); }
+@media (max-width: 760px) { .convite, .uso { grid-template-columns: 1fr; } }
+.link-convite { display: flex; gap: .5rem; align-items: center }
+.link-convite input { flex: 1; font: inherit; font-size: .8rem; padding: .4rem .5rem; border: 1px solid var(--borda, #ddd); border-radius: 6px }
+.plano-nota { font-size: .85rem; margin: .25rem 0 1rem }
+.edicao-info { margin-top: 10px; color: var(--texto-2); font-size: 14px; line-height: 1.55 }
+</style>

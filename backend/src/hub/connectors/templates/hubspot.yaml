@@ -1,0 +1,31 @@
+title: HubSpot
+category: saas
+description: Contatos, empresas e negócios do CRM do HubSpot.
+base_url: https://api.hubapi.com
+fields:
+  - name: token
+    label: Token do app privado
+    type: password
+    secret: true
+    help: HubSpot → Configurações → Integrações → Apps privados → criar app com leitura do CRM.
+auth: {type: bearer, token: "{{ config.token }}"}
+check_stream: contacts
+streams:
+  - name: contacts
+    path: /crm/v3/objects/contacts
+    params: {limit: 100, archived: "false"}
+    records_path: results
+    primary_key: [id]
+    pagination: {type: cursor, cursor_path: paging.next.after, param: after}
+  - name: companies
+    path: /crm/v3/objects/companies
+    params: {limit: 100}
+    records_path: results
+    primary_key: [id]
+    pagination: {type: cursor, cursor_path: paging.next.after, param: after}
+  - name: deals
+    path: /crm/v3/objects/deals
+    params: {limit: 100}
+    records_path: results
+    primary_key: [id]
+    pagination: {type: cursor, cursor_path: paging.next.after, param: after}

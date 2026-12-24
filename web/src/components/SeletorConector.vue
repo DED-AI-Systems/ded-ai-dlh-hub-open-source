@@ -1,0 +1,45 @@
+<script setup>
+// Grade de conectores com busca e categorias, como no Airbyte.
+import { computed, ref } from 'vue'
+import ConectorIcone from './ConectorIcone.vue'
+import { CATEGORIAS } from '../supabase.js'
+const props = defineProps({ conectores: Array })
+const emit = defineEmits(['escolher'])
+const busca = ref('')
+const categoria = ref('')
+const cats = computed(() => [...new Set(props.conectores.map(c => c.categoria))])
+const lista = computed(() => props.conectores.filter(c =>
+  (!categoria.value || c.categoria === categoria.value) &&
+  (`${c.titulo} ${c.descricao}`).toLowerCase().includes(busca.value.toLowerCase())))
+</script>
+<template>
+  <div>
+    <div class="linha filtros">
+      <input v-model="busca" placeholder="Buscar conector…" class="busca" />
+      <button class="btn btn-p" :class="{ ativo: !categoria }" @click="categoria = ''">Todos</button>
+      <button v-for="c in cats" :key="c" class="btn btn-p" :class="{ ativo: categoria === c }" @click="categoria = c">
+        {{ CATEGORIAS[c] || c }}
+      </button>
+    </div>
+    <div class="grade">
+      <button v-for="c in lista" :key="c.id" class="item" @click="emit('escolher', c)">
+        <ConectorIcone :titulo="c.titulo" :categoria="c.categoria" :tamanho="40" />
+        <span><strong>{{ c.titulo }}</strong><small>{{ c.descricao }}</small></span>
+        <span v-if="c.personalizado" class="selo info">{{ c.criado_por_ia ? 'IA' : 'Próprio' }}</span>
+      </button>
+    </div>
+    <p v-if="!lista.length" class="muted">Nenhum conector encontrado.</p>
+  </div>
+</template>
+<style scoped>
+.filtros { flex-wrap: wrap; margin-bottom: 16px; }
+.busca { max-width: 320px; }
+.ativo { border-color: var(--primaria); color: var(--primaria); background: var(--primaria-clara); }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.item { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 14px; background: #fff; border: 1px solid var(--linha);
+  border-radius: 10px; cursor: pointer; font: inherit; color: inherit; }
+.item:hover { border-color: var(--primaria); box-shadow: 0 2px 10px rgba(91, 85, 240, .08); }
+.item strong { display: block; font-weight: 600; }
+.item small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--texto-2); font-size: 13px; }
+.item .selo { margin-left: auto; }
+</style>

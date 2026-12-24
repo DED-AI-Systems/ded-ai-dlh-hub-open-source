@@ -1,0 +1,43 @@
+title: Omie (ERP)
+category: saas
+description: Clientes, produtos e contas a receber do ERP Omie.
+base_url: https://app.omie.com.br/api/v1
+fields:
+  - {name: app_key, label: App Key, help: "Omie → Configurações → Integrações → Chaves de acesso."}
+  - {name: app_secret, label: App Secret, type: password, secret: true}
+auth: {type: none}
+check_stream: clientes
+streams:
+  - name: clientes
+    path: /geral/clientes/
+    method: POST
+    body:
+      call: ListarClientes
+      app_key: "{{ config.app_key }}"
+      app_secret: "{{ config.app_secret }}"
+      param: [{pagina: 1, registros_por_pagina: 100, apenas_importado_api: "N"}]
+    records_path: clientes_cadastro
+    primary_key: [codigo_cliente_omie]
+    pagination: {type: page, param: param.0.pagina, in: body, start: 1, total_pages_path: total_de_paginas}
+  - name: produtos
+    path: /geral/produtos/
+    method: POST
+    body:
+      call: ListarProdutos
+      app_key: "{{ config.app_key }}"
+      app_secret: "{{ config.app_secret }}"
+      param: [{pagina: 1, registros_por_pagina: 100, apenas_importado_api: "N", filtrar_apenas_omiepdv: "N"}]
+    records_path: produto_servico_cadastro
+    primary_key: [codigo_produto]
+    pagination: {type: page, param: param.0.pagina, in: body, start: 1, total_pages_path: total_de_paginas}
+  - name: contas_receber
+    path: /financas/contareceber/
+    method: POST
+    body:
+      call: ListarContasReceber
+      app_key: "{{ config.app_key }}"
+      app_secret: "{{ config.app_secret }}"
+      param: [{pagina: 1, registros_por_pagina: 100, apenas_importado_api: "N"}]
+    records_path: conta_receber_cadastro
+    primary_key: [codigo_lancamento_omie]
+    pagination: {type: page, param: param.0.pagina, in: body, start: 1, total_pages_path: total_de_paginas}

@@ -1,0 +1,31 @@
+title: Pipedrive
+category: saas
+description: Pessoas, organizações e negócios do CRM Pipedrive.
+base_url: https://api.pipedrive.com/v1
+fields:
+  - name: api_token
+    label: Token da API
+    type: password
+    secret: true
+    help: Pipedrive → Preferências pessoais → API.
+auth: {type: api_key, in: query, name: api_token, value: "{{ config.api_token }}"}
+check_stream: persons
+streams:
+  - name: persons
+    path: /persons
+    records_path: data
+    primary_key: [id]
+    pagination: {type: cursor, cursor_path: additional_data.pagination.next_start, param: start, page_size_param: limit, page_size: 500}
+    incremental: {cursor_field: update_time}
+  - name: organizations
+    path: /organizations
+    records_path: data
+    primary_key: [id]
+    pagination: {type: cursor, cursor_path: additional_data.pagination.next_start, param: start, page_size_param: limit, page_size: 500}
+    incremental: {cursor_field: update_time}
+  - name: deals
+    path: /deals
+    records_path: data
+    primary_key: [id]
+    pagination: {type: cursor, cursor_path: additional_data.pagination.next_start, param: start, page_size_param: limit, page_size: 500}
+    incremental: {cursor_field: update_time}

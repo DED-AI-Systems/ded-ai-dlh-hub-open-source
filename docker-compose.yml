@@ -1,0 +1,119 @@
+# DED AI Hub · instalação própria (Community grátis, ou Premium/Enterprise com chave de licença).
+#   ./configurar.sh          gera o .env com senhas e chaves
+#   docker compose up -d     sobe tudo; o painel abre em HUB_URL (porta 8080)
+#   docker compose pull && docker compose up -d     atualiza (as migrações rodam sozinhas)
+# Máquina mínima: 2 vCPU e 2 GB de memória (ex.: AWS t3.small), Docker 24+.
+name: ded-ai-hub
+
+x-imagem-worker: &imagem-worker
+  image: ghcr.io/ded-ai-systems/ded-ai-hub-worker:${HUB_VERSAO:-latest}
+  build: { context: ., target: worker }
+
+x-ambiente-worker: &ambiente-worker
+  HUB_DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db:5432/postgres
+  SUPABASE_URL: http://web
+  SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+  HUB_SITE_URL: ${HUB_URL}
+  HUB_PII_SALT: ${HUB_PII_SALT}
+  HUB_LICENSE_KEY: ${HUB_LICENSE_KEY:-}
+  HUB_CONVITE_POR_LINK: ${HUB_CONVITE_POR_LINK:-true}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD}
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=60"]
+    volumes:
+      - banco:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  auth:
+    image: supabase/gotrue:v2.186.0
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: ${HUB_URL}/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${AUTH_DB_PASSWORD}@db:5432/postgres
+      GOTRUE_DB_NAMESPACE: auth
+      GOTRUE_SITE_URL: ${HUB_URL}
+      GOTRUE_URI_ALLOW_LIST: ${HUB_URL}/**
+      GOTRUE_DISABLE_SIGNUP: "true"          # contas novas só por convite do admin
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      # E-mail (opcional): com SMTP, os convites e "esqueci a senha" saem por e-mail
+      GOTRUE_SMTP_HOST: ${SMTP_HOST:-}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_FROM:-}
+      GOTRUE_SMTP_SENDER_NAME: DED AI Hub
+
+  rest:
+    image: postgrest/postgrest:v13.0.4
+    restart: unless-stopped
+    depends_on: { instalar: { condition: service_completed_successfully } }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: HubDedAI
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_DB_CHANNEL_ENABLED: "true"
+      PGRST_DB_POOL: "10"
+
+  # Migra o banco, aplica a licença e cria o primeiro admin. Roda a cada subida e termina.
+  instalar:
+    <<: *imagem-worker
+    command: ["hub", "instalar"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+      auth: { condition: service_started }
+      web: { condition: service_started }
+    environment:
+      <<: *ambiente-worker
+      HUB_ADMIN_EMAIL: ${HUB_ADMIN_EMAIL:-}
+      HUB_ADMIN_PASSWORD: ${HUB_ADMIN_PASSWORD:-}
+      HUB_ORG_NOME: ${HUB_ORG_NOME:-Minha empresa}
+
+  worker:
+    <<: *imagem-worker
+    restart: unless-stopped
+    depends_on: { instalar: { condition: service_completed_successfully } }
+    environment: *ambiente-worker
+    volumes:
+      - dados:/dados          # destino "Lakehouse" com pasta local: use /dados/...
+
+  web:
+    image: ghcr.io/ded-ai-systems/ded-ai-hub-web:${HUB_VERSAO:-latest}
+    build: { context: ., target: web }
+    restart: unless-stopped
+    environment:
+      ANON_KEY: ${ANON_KEY}
+    ports:
+      - "${HUB_PORTA:-8080}:80"
+
+volumes:
+  banco:
+  dados:
