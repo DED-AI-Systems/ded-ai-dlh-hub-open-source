@@ -317,7 +317,12 @@ do $$
 declare p record;
 begin
   -- recria as políticas (o arquivo pode rodar de novo)
-  for p in select policyname, tablename from pg_policies where schemaname = 'HubDedAI' loop
+  -- Só as políticas das tabelas deste arquivo, e nunca as pipeline_* (são do schema_processos.sql):
+  -- rodar este arquivo sozinho não pode apagar as permissões que os arquivos seguintes criaram.
+  for p in select policyname, tablename from pg_policies where schemaname = 'HubDedAI'
+      and tablename = any (array['planos','organizacoes','super_admins','membros','conectores','fontes','destinos',
+        'conexoes','execucoes','estados_stream','pedidos_credenciais','tarefas','faturas','auditoria'])
+      and policyname not like 'pipeline%' loop
     execute format('drop policy %I on "HubDedAI".%I', p.policyname, p.tablename);
   end loop;
 end $$;

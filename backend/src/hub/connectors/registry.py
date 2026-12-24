@@ -89,9 +89,11 @@ def publish_catalog(session) -> int:
         count += 1
     # Instalação própria: o Lakehouse DED AI é da nuvem DED AI (bronze por organização na conta da DED AI).
     session.flush()
-    session.execute(text("""update "HubDedAI".conectores set ativo = false where id = 'dedai_lakehouse'
+    session.execute(
+        text("""update "HubDedAI".conectores set ativo = false where id = 'dedai_lakehouse'
                             and to_regprocedure('"HubDedAI".edicao()') is not null
-                            and "HubDedAI".edicao() <> 'cloud'"""))
+                            and "HubDedAI".edicao() <> 'cloud'""")
+    )
     return count
 
 

@@ -135,11 +135,14 @@ def convidar_usuario(session: Session, t: Tarefa) -> dict:
             user, convidado = resp.json(), True
         else:
             # Sem servidor de e-mail (instalação própria sem SMTP): gera o link para o admin copiar e mandar.
-            r = client.post("/admin/generate_link",
-                            json={"type": "invite", "email": email, "data": {"nome": nome}, "redirect_to": destino})
+            r = client.post(
+                "/admin/generate_link",
+                json={"type": "invite", "email": email, "data": {"nome": nome}, "redirect_to": destino},
+            )
             if r.status_code == 422 or "already" in r.text.lower():
-                r = client.post("/admin/generate_link",
-                                json={"type": "magiclink", "email": email, "redirect_to": destino})
+                r = client.post(
+                    "/admin/generate_link", json={"type": "magiclink", "email": email, "redirect_to": destino}
+                )
             if r.status_code >= 400:
                 raise ConnectorError(f"Não consegui convidar {email}: {(resp or r).text[:200]}")
             dados = r.json()

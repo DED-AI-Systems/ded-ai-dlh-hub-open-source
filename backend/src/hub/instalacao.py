@@ -50,13 +50,18 @@ def esperar_banco(url: str, tentativas: int = 90) -> None:
 
 
 def aplicar_migracoes(url: str, pasta: Path) -> int:
-    arquivos = [linha.strip() for linha in (pasta / "ORDEM.txt").read_text(encoding="utf-8").splitlines()
-                if linha.strip() and not linha.lstrip().startswith("#")]
+    arquivos = [
+        linha.strip()
+        for linha in (pasta / "ORDEM.txt").read_text(encoding="utf-8").splitlines()
+        if linha.strip() and not linha.lstrip().startswith("#")
+    ]
     aplicados = 0
     with psycopg.connect(url, autocommit=True) as c:
         c.execute('create schema if not exists "HubDedAI"')
-        c.execute('create table if not exists "HubDedAI"._migracoes (arquivo text primary key, sha256 text not null,'
-                  ' aplicado_em timestamptz not null default now())')
+        c.execute(
+            'create table if not exists "HubDedAI"._migracoes (arquivo text primary key, sha256 text not null,'
+            " aplicado_em timestamptz not null default now())"
+        )
         c.execute('alter table "HubDedAI"._migracoes enable row level security')
         refazer = False
         for nome in arquivos:
@@ -65,12 +70,15 @@ def aplicar_migracoes(url: str, pasta: Path) -> int:
             atual = c.execute('select sha256 from "HubDedAI"._migracoes where arquivo = %s', (nome,)).fetchone()
             if not refazer and atual and atual[0] == sha:
                 continue
-            refazer = True   # um arquivo mudou: ele e todos os seguintes são aplicados
+            refazer = True  # um arquivo mudou: ele e todos os seguintes são aplicados
             log.info("aplicando %s", nome)
             with c.transaction():
                 c.execute(sql)
-                c.execute('insert into "HubDedAI"._migracoes (arquivo, sha256) values (%s, %s) on conflict (arquivo)'
-                          ' do update set sha256 = excluded.sha256, aplicado_em = now()', (nome, sha))
+                c.execute(
+                    'insert into "HubDedAI"._migracoes (arquivo, sha256) values (%s, %s) on conflict (arquivo)'
+                    " do update set sha256 = excluded.sha256, aplicado_em = now()",
+                    (nome, sha),
+                )
             aplicados += 1
     return aplicados
 
@@ -89,21 +97,28 @@ def configurar_edicao(url: str, lic: Licenca | None) -> None:
     edicao = "autogerida" if lic else "community"
     plano = lic.plano if lic else "community"
     with psycopg.connect(url) as c:
-        c.execute("""insert into "HubDedAI".config (chave, valor) values ('edicao', %s)
+        c.execute(
+            """insert into "HubDedAI".config (chave, valor) values ('edicao', %s)
                      on conflict (chave) do update set valor = excluded.valor, atualizado_em = now()""",
-                  (json.dumps(edicao),))
+            (json.dumps(edicao),),
+        )
         if lic:
-            c.execute("""insert into "HubDedAI".config (chave, valor) values ('licenca', %s)
+            c.execute(
+                """insert into "HubDedAI".config (chave, valor) values ('licenca', %s)
                          on conflict (chave) do update set valor = excluded.valor, atualizado_em = now()""",
-                      (json.dumps(lic.para_banco()),))
+                (json.dumps(lic.para_banco()),),
+            )
         else:
             c.execute("""delete from "HubDedAI".config where chave = 'licenca'""")
         # Instalação própria: sem as fontes públicas e o Lakehouse da DED AI (são da nuvem DED AI).
         c.execute("""delete from "HubDedAI".processos where tipo = 'publico'""")
         c.execute("""update "HubDedAI".conectores set ativo = false where id = 'dedai_lakehouse'""")
         c.execute("""update "HubDedAI".processos set orquestrador = 'worker' where orquestrador = 'airflow'""")
-        c.execute("""update "HubDedAI".organizacoes set plano_id = %s, status = 'ativa', teste_ate = null,
-                            recursos = recursos || '{"sem_creditos": true}'""", (plano,))
+        c.execute(
+            """update "HubDedAI".organizacoes set plano_id = %s, status = 'ativa', teste_ate = null,
+                            recursos = recursos || '{"sem_creditos": true}'""",
+            (plano,),
+        )
     log.info("edição %s, plano %s%s", edicao, plano, f" ({lic.cliente})" if lic else "")
 
 
@@ -124,7 +139,7 @@ def criar_primeiro_admin(url: str) -> None:
     if not email or len(senha) < 8:
         log.warning("Sem admin: defina HUB_ADMIN_EMAIL e HUB_ADMIN_PASSWORD (8+ caracteres) no .env e suba de novo.")
         return
-    for i in range(60):   # o GoTrue pode estar terminando de subir
+    for i in range(60):  # o GoTrue pode estar terminando de subir
         try:
             with _auth() as auth:
                 r = auth.post("/admin/users", json={"email": email, "password": senha, "email_confirm": True})
@@ -146,8 +161,11 @@ def criar_primeiro_admin(url: str) -> None:
         if org is None:
             sql = 'insert into "HubDedAI".organizacoes (nome) values (%s) returning id'
             org = c.execute(sql, (nome_org,)).fetchone()
-        c.execute("""insert into "HubDedAI".membros (organizacao_id, user_id, papel, email) values (%s, %s, 'admin', %s)
-                     on conflict do nothing""", (org[0], uid, email))
+        c.execute(
+            """insert into "HubDedAI".membros (organizacao_id, user_id, papel, email) values (%s, %s, 'admin', %s)
+                     on conflict do nothing""",
+            (org[0], uid, email),
+        )
     log.info("admin %s criado na organização %s", email, nome_org)
 
 
@@ -156,7 +174,7 @@ def instalar() -> int:
     pasta = Path(os.environ.get("HUB_SQL_DIR", "/opt/hub/supabase"))
     lic = ler_licenca()
     esperar_banco(url)
-    with psycopg.connect(url, autocommit=True) as c:   # permissões do login e cofre (Supabase Vault)
+    with psycopg.connect(url, autocommit=True) as c:  # permissões do login e cofre (Supabase Vault)
         c.execute((pasta / "instalacao_propria.sql").read_text(encoding="utf-8"))
     n = aplicar_migracoes(url, pasta)
     log.info("%s migração(ões) aplicada(s)", n)

@@ -42,8 +42,11 @@ class Licenca:
 
     def para_banco(self) -> dict:
         return {
-            "cliente": self.cliente, "plano": self.plano, "organizacoes": self.organizacoes,
-            "expira_em": self.expira_em, "emitida_em": self.emitida_em,
+            "cliente": self.cliente,
+            "plano": self.plano,
+            "organizacoes": self.organizacoes,
+            "expira_em": self.expira_em,
+            "emitida_em": self.emitida_em,
             "recursos": {**RECURSOS_DO_PLANO[self.plano], **self.recursos},
         }
 
@@ -79,8 +82,11 @@ def verificar(chave: str, chave_publica: str = CHAVE_PUBLICA) -> Licenca:
     if info.get("plano") not in PLANOS:
         raise LicencaInvalida(f"Plano desconhecido na licença: {info.get('plano')}")
     lic = Licenca(
-        cliente=str(info.get("cliente", "")), plano=info["plano"], organizacoes=int(info.get("organizacoes", 1)),
-        expira_em=info.get("expira_em"), emitida_em=str(info.get("emitida_em", "")),
+        cliente=str(info.get("cliente", "")),
+        plano=info["plano"],
+        organizacoes=int(info.get("organizacoes", 1)),
+        expira_em=info.get("expira_em"),
+        emitida_em=str(info.get("emitida_em", "")),
         recursos=dict(info.get("recursos") or {}),
     )
     if lic.vencida:
@@ -88,15 +94,27 @@ def verificar(chave: str, chave_publica: str = CHAVE_PUBLICA) -> Licenca:
     return lic
 
 
-def emitir(chave_privada_pem: bytes, cliente: str, plano: str, organizacoes: int = 1,
-           expira_em: str | None = None, recursos: dict | None = None) -> str:
+def emitir(
+    chave_privada_pem: bytes,
+    cliente: str,
+    plano: str,
+    organizacoes: int = 1,
+    expira_em: str | None = None,
+    recursos: dict | None = None,
+) -> str:
     """Gera uma chave (uso da DED AI: precisa da chave privada)."""
     from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
     if plano not in PLANOS:
         raise LicencaInvalida(f"Plano inválido: {plano} (use {', '.join(sorted(PLANOS))})")
-    info = {"cliente": cliente, "plano": plano, "organizacoes": organizacoes, "expira_em": expira_em,
-            "emitida_em": date.today().isoformat(), "recursos": recursos or {}}
+    info = {
+        "cliente": cliente,
+        "plano": plano,
+        "organizacoes": organizacoes,
+        "expira_em": expira_em,
+        "emitida_em": date.today().isoformat(),
+        "recursos": recursos or {},
+    }
     dados = json.dumps(info, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode()
     privada = load_pem_private_key(chave_privada_pem, password=None)
     return f"{PREFIXO}.{_b64e(dados)}.{_b64e(privada.sign(dados))}"
