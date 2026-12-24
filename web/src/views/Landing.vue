@@ -1,6 +1,7 @@
 <script setup>
 import DemoIntegracao from '../components/DemoIntegracao.vue'
 import Precos from '../components/Precos.vue'
+import CommunitySecao from '../components/CommunitySecao.vue'
 import Logo from '../components/Logo.vue'
 // Página de vendas do hub.dedai.com.br.
 import { computed, onMounted, ref } from 'vue'
@@ -124,7 +125,7 @@ function contato(origem) { window.gtag?.('event', 'contato', { origem }) }
         <a href="/" class="marca" aria-label="DED AI Hub, página inicial"><Logo :altura="30" /></a>
         <span class="espaco" />
         <nav :class="{ aberto: menuAberto }" @click="menuAberto = false">
-          <a href="#como">Como funciona</a><a href="#demo">Demonstração</a><a href="#fontes">Integrações</a><a href="#diferenciais">Diferenciais</a><a href="#precos">Preços</a><a href="#perguntas">Dúvidas</a>
+          <a href="#como">Como funciona</a><a href="#demo">Demonstração</a><a href="#fontes">Integrações</a><a href="#diferenciais">Diferenciais</a><a href="#community">Open source</a><a href="#precos">Preços</a><a href="#perguntas">Dúvidas</a>
           <router-link to="/app/entrar" class="btn btn-p">Entrar</router-link>
         </nav>
         <button class="hamb" aria-label="Menu" @click="menuAberto = !menuAberto">☰</button>
@@ -140,6 +141,7 @@ function contato(origem) { window.gtag?.('event', 'contato', { origem }) }
         <div class="ctas">
           <a :href="linkZap('Olá! Quero integrar os dados da minha empresa com o Hub.')" target="_blank" rel="noopener" class="btn btn-primario grande" @click="contato('hero')">Quero integrar meus dados</a>
           <a href="#demo" class="btn grande">Ver uma integração na prática</a>
+          <a href="#community" class="link-oss">ou instale grátis o Community (código aberto) →</a>
         </div>
         <div class="mock cartao">
           <div class="mock-linha cab"><span>Conexão</span><span>Frequência</span><span>Última</span></div>
@@ -186,6 +188,8 @@ function contato(origem) { window.gtag?.('event', 'contato', { origem }) }
         </div>
       </div>
     </section>
+
+    <CommunitySecao @contato="contato" />
 
     <section id="precos" class="bloco cinza">
       <div class="conteiner">
@@ -243,6 +247,7 @@ function contato(origem) { window.gtag?.('event', 'contato', { origem }) }
 .hero h1 { font-size: clamp(32px, 5vw, 54px); line-height: 1.08; margin: 18px 0; letter-spacing: -.02em; }
 .hero h1 em { font-style: normal; color: var(--primaria); }
 .lead { font-size: 19px; color: var(--texto-2); max-width: 720px; }
+.link-oss { align-self: center; font-weight: 500; color: var(--primaria-2, var(--primaria)); }
 .ctas { display: flex; gap: 12px; flex-wrap: wrap; margin: 28px 0 48px; }
 .grande { height: 48px; padding: 0 22px; font-size: 16px; }
 .mock { padding: 8px 0; box-shadow: 0 20px 60px rgba(40, 36, 120, .12); max-width: 900px; }

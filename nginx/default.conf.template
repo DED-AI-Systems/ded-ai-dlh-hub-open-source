@@ -29,6 +29,13 @@ server {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_read_timeout 120s;
   }
+  # Downloads gerados pelo worker (pasta com nome aleatório, apagada em 1 dia).
+  location /baixar/ {
+    alias /dados/_downloads/;
+    add_header Content-Disposition attachment;
+    add_header Cache-Control "no-store";
+    autoindex off;
+  }
   location = /config.js { add_header Cache-Control "no-store"; }
   location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; try_files $uri =404; }
   location / { try_files $uri $uri/ /index.html; }

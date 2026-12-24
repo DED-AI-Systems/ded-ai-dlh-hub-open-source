@@ -17,6 +17,7 @@ x-ambiente-worker: &ambiente-worker
   HUB_PII_SALT: ${HUB_PII_SALT}
   HUB_LICENSE_KEY: ${HUB_LICENSE_KEY:-}
   HUB_CONVITE_POR_LINK: ${HUB_CONVITE_POR_LINK:-true}
+  HUB_DOWNLOADS_DIR: /dados/_downloads   # arquivos que o painel gera para download (somem em 1 dia)
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
 services:
@@ -111,6 +112,8 @@ services:
     restart: unless-stopped
     environment:
       ANON_KEY: ${ANON_KEY}
+    volumes:
+      - dados:/dados:ro     # serve os downloads em /baixar/
     ports:
       - "${HUB_PORTA:-8080}:80"
 

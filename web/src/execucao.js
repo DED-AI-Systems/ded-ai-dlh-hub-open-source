@@ -7,6 +7,7 @@ export const ETAPAS = {
   refine: { nome: 'Organização', fazendo: 'Organizando os dados', desc: 'Grava no lakehouse, por data, com catálogo' },
   entrega: { nome: 'Entrega', fazendo: 'Entregando no destino', desc: 'Envia ao destino da conexão' },
   dbt: { nome: 'Modelagem', fazendo: 'Modelando os dados', desc: 'Camadas prata e ouro' },
+  gravacao: { nome: 'Gravação', fazendo: 'Gravando no destino', desc: 'Grava no destino com manifesto e histórico' },
   manutencao: { nome: 'Manutenção', fazendo: 'Fazendo manutenção', desc: 'Compactação e limpeza' },
 }
 

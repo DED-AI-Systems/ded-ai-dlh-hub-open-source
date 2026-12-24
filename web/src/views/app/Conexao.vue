@@ -1,5 +1,7 @@
 <script setup>
 import ErroExecucao from '../../components/ErroExecucao.vue'
+import DiagramaConexao from '../../components/DiagramaConexao.vue'
+import BaixarDados from '../../components/BaixarDados.vue'
 // Página da conexão com as abas do Airbyte: Status, Histórico, Streams e Configurações.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -32,7 +34,7 @@ async function carregar(tudo = false) {
     if (tudo) {
       const cx = await db.get('conexoes', id)
       const [f, d, c] = await Promise.all([db.get('fontes', cx.fonte_id), db.get('destinos', cx.destino_id),
-        db.list('conectores', { select: 'id,titulo,categoria', order: null })])
+        db.list('conectores', { select: 'id,titulo,categoria,tipo', order: null })])
       fonte.value = f; destino.value = d; conectores.value = Object.fromEntries(c.map(x => [x.id, x]))
       edicao.value = JSON.parse(JSON.stringify(cx))
       conexao.value = cx
@@ -52,6 +54,8 @@ const ultima = computed(() => execucoes.value.find(e => !['pendente', 'executand
 const ultimaOk = computed(() => execucoes.value.find(e => e.status === 'ok'))
 const streamsSel = computed(() => (conexao.value?.streams || []).filter(s => s.selected))
 const agendaTxt = computed(() => AGENDAS.find(a => a.cron === conexao.value?.agenda)?.label || conexao.value?.agenda || 'Manual')
+// Estatística do stream: na raiz (worker) ou por etapa (Airflow: leitura tem os dados pessoais, organização o tamanho)
+const estat = (n) => { const x = ultimaOk.value?.estatisticas || {}; return x[n] || (x.ingest?.[n] || x.refine?.[n] ? { ...(x.refine?.[n] || {}), ...(x.ingest?.[n] || {}) } : null) }
 const estadoDe = (n) => estados.value.find(e => e.stream === n)
 const mudou = computed(() => JSON.stringify(edicao.value) !== JSON.stringify(conexao.value))
 
@@ -126,6 +130,8 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
         <div class="cartao cartao-in"><small>Frequência</small><strong>{{ agendaTxt }}</strong><small v-if="conexao.proxima_execucao">próxima {{ fmt.data(conexao.proxima_execucao) }}</small></div>
       </div>
       <ErroExecucao v-if="ultima?.status === 'falhou'" :key="ultima.id" :chave="ultima.id" :erro="ultima.erro || 'falhou'" />
+      <DiagramaConexao v-if="fonte && destino" :conexao="conexao" :fonte="fonte" :destino="destino" :conectores="conectores"
+        :execucao="atual || ultima" :ultima-ok="ultimaOk" />
       <div class="cartao">
         <table class="tabela">
           <thead><tr><th>Stream</th><th>Modo</th><th>Linhas (última)</th><th>Tamanho</th><th>Dados pessoais tratados</th><th>Estado incremental</th></tr></thead>
@@ -133,11 +139,11 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
             <tr v-for="s in streamsSel" :key="s.name">
               <td class="mono">{{ s.name }}</td>
               <td>{{ s.sync_mode === 'incremental' ? `Incremental · ${s.cursor}` : 'Completa' }}</td>
-              <td>{{ fmt.num(ultimaOk?.estatisticas?.[s.name]?.linhas) }}</td>
-              <td>{{ fmt.bytes(ultimaOk?.estatisticas?.[s.name]?.bytes) }}</td>
+              <td>{{ fmt.num(estat(s.name)?.linhas) }}</td>
+              <td>{{ fmt.bytes(estat(s.name)?.bytes) }}</td>
               <td>
-                <span v-for="(p, col) in ultimaOk?.estatisticas?.[s.name]?.pii || {}" :key="col" class="selo aviso pii" :title="p.tipo">{{ col }}: {{ p.politica }}</span>
-                <span v-if="!Object.keys(ultimaOk?.estatisticas?.[s.name]?.pii || {}).length" class="muted">—</span>
+                <span v-for="(p, col) in estat(s.name)?.pii || {}" :key="col" class="selo aviso pii" :title="p.tipo">{{ col }}: {{ p.politica }}</span>
+                <span v-if="!Object.keys(estat(s.name)?.pii || {}).length" class="muted">—</span>
               </td>
               <td class="mono pequeno">{{ estadoDe(s.name) ? JSON.stringify(estadoDe(s.name).estado) : '—' }}</td>
             </tr>
@@ -162,6 +168,7 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
             </tr>
             <tr v-if="aberta === e.id"><td colspan="6" class="log-cel">
               <ErroExecucao :erro="e.erro" :fechavel="false" />
+              <BaixarDados v-if="e.status === 'ok'" :execucao="e" compacto class="baixar-hist" />
               <pre class="log">{{ e.log || 'Sem log ainda.' }}</pre>
             </td></tr>
           </template>
@@ -224,4 +231,5 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
 .estreito { max-width: 760px; }
 fieldset { border: 0; padding: 0; margin: 0; }
 @media (max-width: 900px) { .kpis { grid-template-columns: 1fr 1fr; } }
+.baixar-hist { margin: 10px 0 }
 </style>

@@ -8,3 +8,4 @@ schema_catalogo.sql
 schema_processos.sql
 schema_creditos.sql
 schema_planos.sql
+schema_downloads.sql

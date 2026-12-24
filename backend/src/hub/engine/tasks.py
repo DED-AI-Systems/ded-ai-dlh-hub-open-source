@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from hub.ai import builder
 from hub.config import settings
 from hub.connectors.base import ConnectorError
+from hub.engine.downloads import baixar_dados
 from hub.engine.runner import build_destination, build_source
 from hub.models import Conector, Destino, Fonte, Membro, Tarefa
 from hub.timeutil import now
@@ -163,6 +164,7 @@ HANDLERS = {
     "ia_gerar": ia_gerar,
     "ia_validar": ia_validar,
     "convidar_usuario": convidar_usuario,
+    "baixar_dados": baixar_dados,
 }
 
 

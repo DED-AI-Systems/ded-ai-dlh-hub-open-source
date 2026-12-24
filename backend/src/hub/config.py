@@ -28,6 +28,10 @@ class Settings:
     expo_access_token: str = ""
     # Instalação própria sem servidor de e-mail: o convite vira um link para o admin copiar.
     convite_por_link: bool = False
+    # Downloads dos dados pelo painel: bucket S3 (link assinado) ou pasta servida em /baixar/ (instalação própria).
+    downloads_bucket: str = ""
+    downloads_dir: str = ""
+    aws_region: str = "us-east-1"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -46,6 +50,9 @@ class Settings:
             expo_push_url=e("HUB_EXPO_PUSH_URL", cls.expo_push_url),
             expo_access_token=e("EXPO_ACCESS_TOKEN", ""),
             convite_por_link=e("HUB_CONVITE_POR_LINK", "").lower() in ("1", "true", "sim"),
+            downloads_bucket=e("HUB_DOWNLOADS_BUCKET", ""),
+            downloads_dir=e("HUB_DOWNLOADS_DIR", ""),
+            aws_region=e("AWS_REGION", e("AWS_DEFAULT_REGION", "us-east-1")),
         )
 
 

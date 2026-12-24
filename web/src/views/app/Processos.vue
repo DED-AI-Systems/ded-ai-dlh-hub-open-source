@@ -58,6 +58,9 @@ const sucesso = (p) => {
   return fim.length ? Math.round((fim.filter(e => e.status === 'ok').length / fim.length) * 100) : null
 }
 const conectado = computed(() => processos.value.some(p => p.airflow_visto_em && Date.now() - new Date(p.airflow_visto_em) < 15 * 60 * 1000))
+// No worker (instalação própria) a sincronização é um passo só: leitura com LGPD e gravação.
+const etapasDe = (p) => (p.orquestrador === 'worker' ? ['ingest', 'gravacao'] : p.etapas)
+const comCreditos = computed(() => !publicos.value && !store.semCreditos)
 const podeRodar = computed(() => (publicos.value ? store.superAdmin : store.podeExecutar))
 const podePausar = computed(() => (publicos.value ? store.superAdmin : store.podeOperar))
 
@@ -93,7 +96,7 @@ onUnmounted(() => clearInterval(timer))
 <template>
   <section>
     <Cabecalho titulo="Processos" subtitulo="Cada conexão vira um processo automático: leitura, organização e entrega, com o andamento de cada etapa.">
-      <label v-if="store.superAdmin" class="linha alternar"><input v-model="publicos" type="checkbox" /> Fontes públicas da DED AI</label>
+      <label v-if="store.superAdmin && store.nuvem" class="linha alternar"><input v-model="publicos" type="checkbox" /> Fontes públicas da DED AI</label>
     </Cabecalho>
     <p v-if="erro" class="alerta">{{ erro }}</p>
     <p v-if="ok" class="alerta ok">{{ ok }}</p>
@@ -104,7 +107,7 @@ onUnmounted(() => clearInterval(timer))
     </div>
 
     <template v-else-if="processos.length">
-      <p class="muted pequeno estado-orq">
+      <p v-if="store.nuvem" class="muted pequeno estado-orq">
         <span class="ponto-orq" :class="{ on: conectado }" />
         {{ conectado ? 'Orquestrador sincronizado com o Hub' : 'Aguardando o orquestrador ler os processos (até alguns minutos depois de criar ou mudar uma conexão)' }}
       </p>
@@ -112,12 +115,12 @@ onUnmounted(() => clearInterval(timer))
         <div class="cab clicavel" @click="aberto = aberto === p.id ? null : p.id">
           <div class="titulo">
             <strong>{{ p.nome }}</strong>
-            <small class="muted">{{ p.descricao || p.etapas.map(e => ETAPAS[e]?.nome || e).join(' → ') }}</small>
+            <small class="muted">{{ p.descricao || etapasDe(p).map(e => ETAPAS[e]?.nome || e).join(' → ') }}</small>
           </div>
           <div class="dado"><small class="muted">Agenda</small><span>{{ agendaTxt(p) }}</span></div>
           <div class="dado"><small class="muted">Última</small><span class="linha"><StatusExecucao :execucao="ultima(p)" /><small class="muted">{{ fmt.relativo(ultima(p)?.criada_em) }}</small></span></div>
           <div class="dado"><small class="muted">Sucesso (20 últ.)</small><span>{{ sucesso(p) === null ? '—' : sucesso(p) + '%' }}</span></div>
-          <div v-if="p.conexao_id && custos[p.conexao_id] !== undefined" class="dado"><small class="muted">Por execução</small><span>{{ fmt.num(custos[p.conexao_id]) }} crédito{{ custos[p.conexao_id] === 1 ? '' : 's' }}</span></div>
+          <div v-if="!store.semCreditos && p.conexao_id && custos[p.conexao_id] !== undefined" class="dado"><small class="muted">Por execução</small><span>{{ fmt.num(custos[p.conexao_id]) }} crédito{{ custos[p.conexao_id] === 1 ? '' : 's' }}</span></div>
           <div class="acoes" @click.stop>
             <button v-if="podeRodar" class="btn btn-p btn-primario" :disabled="ocupado === p.id || emAndamento(p)" @click="rodar(p)">{{ emAndamento(p) ? 'Rodando…' : 'Rodar agora' }}</button>
             <button v-if="podePausar" class="btn btn-p" :disabled="ocupado === p.id" @click="pausar(p)">{{ p.pausado ? 'Retomar' : 'Pausar' }}</button>
@@ -126,13 +129,13 @@ onUnmounted(() => clearInterval(timer))
 
         <div v-if="aberto === p.id" class="corpo">
           <div class="fluxo">
-            <template v-for="(e, i) in p.etapas" :key="e">
+            <template v-for="(e, i) in etapasDe(p)" :key="e">
               <div class="no"><strong>{{ ETAPAS[e]?.nome || e }}</strong><small class="muted">{{ ETAPAS[e]?.desc }}</small></div>
-              <span v-if="i < p.etapas.length - 1" class="seta">→</span>
+              <span v-if="i < etapasDe(p).length - 1" class="seta">→</span>
             </template>
           </div>
           <table v-if="daProcesso(p).length" class="tabela">
-            <thead><tr><th>Execução</th><th>Status</th><th>Origem</th><th>Duração</th><th>Linhas</th><th v-if="!publicos">Créditos</th></tr></thead>
+            <thead><tr><th>Execução</th><th>Status</th><th>Origem</th><th>Duração</th><th>Linhas</th><th v-if="comCreditos">Créditos</th></tr></thead>
             <tbody>
               <template v-for="e in daProcesso(p).slice(0, 15)" :key="e.id">
                 <tr class="clicavel" :class="{ sel: execAberta === e.id }" @click="abrirExec(e.id)">
@@ -141,10 +144,10 @@ onUnmounted(() => clearInterval(timer))
                   <td class="muted">{{ { manual: 'Rodar agora', agenda: 'Agenda', api: 'API' }[e.gatilho] || e.gatilho }}</td>
                   <td class="muted">{{ fmt.duracao(e.iniciada_em, e.finalizada_em) }}</td>
                   <td>{{ fmt.num(e.linhas) }}</td>
-                  <td v-if="!publicos" class="muted">{{ Number(e.custo_creditos) ? (['falhou', 'cancelada'].includes(e.status) ? 'estornado' : fmt.num(e.custo_creditos)) : '—' }}</td>
+                  <td v-if="comCreditos" class="muted">{{ Number(e.custo_creditos) ? (['falhou', 'cancelada'].includes(e.status) ? 'estornado' : fmt.num(e.custo_creditos)) : '—' }}</td>
                 </tr>
                 <tr v-if="execAberta === e.id" class="detalhe">
-                  <td :colspan="publicos ? 5 : 6">
+                  <td :colspan="comCreditos ? 6 : 5">
                     <ErroExecucao :erro="e.erro" pequeno :fechavel="false" />
                     <div class="etapas">
                       <div v-for="et in etapas[e.id] || []" :key="et.etapa" class="etapa" :class="MAP_ETAPA[et.status]">
@@ -163,7 +166,7 @@ onUnmounted(() => clearInterval(timer))
                           <span v-for="(d, s) in et.detalhe" :key="s" class="selo">{{ s }}: {{ fmt.num(d.linhas) }} linhas</span>
                         </div>
                       </div>
-                      <p v-if="!(etapas[e.id] || []).length" class="muted pequeno">{{ e.status === 'pendente' ? 'Na fila: o orquestrador começa em até um minuto.' : 'Sem etapas registradas (execução feita fora do orquestrador).' }}</p>
+                      <p v-if="!(etapas[e.id] || []).length" class="muted pequeno">{{ e.status === 'pendente' ? 'Na fila: o orquestrador começa em até um minuto.' : (store.nuvem ? 'Sem etapas registradas (execução feita fora do orquestrador).' : 'Sincronização feita pelo worker: leitura, LGPD e gravação num passo só. Detalhes na página da conexão.') }}</p>
                     </div>
                   </td>
                 </tr>

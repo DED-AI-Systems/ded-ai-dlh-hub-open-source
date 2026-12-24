@@ -1,5 +1,7 @@
 # DED AI Hub · Community
 
+![DED AI Hub Community: painel com o diagrama de uma conexão](https://raw.githubusercontent.com/DED-AI-Systems/ded-ai-dlh-hub-open-source/main/docs/img/hero.png)
+
 Integração de dados sem burocracia, na sua máquina. Conecte bancos, planilhas, ERPs, APIs e dados públicos
 do Brasil e entregue tudo organizado num lakehouse ou no seu Postgres, com a proteção de dados pessoais
 (LGPD) feita antes de os dados chegarem ao destino.
@@ -18,6 +20,14 @@ nuvem DED AI, para rodar no seu servidor, grátis.
 | Suporte | **Sem suporte** | E-mail | Prioritário | 24x7 com SLA |
 
 Detalhes e plano anual em [hub.dedai.com.br/#precos](https://hub.dedai.com.br/#precos).
+
+## Como é
+
+| Diagrama da conexão | Onde os dados ficam e download |
+|---|---|
+| ![Diagrama interativo: fonte, tabelas, etapas e destino](https://raw.githubusercontent.com/DED-AI-Systems/ded-ai-dlh-hub-open-source/main/docs/img/diagrama.png) | ![Caminho de cada tabela e download em CSV, Excel ou Parquet](https://raw.githubusercontent.com/DED-AI-Systems/ded-ai-dlh-hub-open-source/main/docs/img/download.png) |
+| **Conexões** | **Processos** |
+| ![Lista de conexões com situação e frequência](https://raw.githubusercontent.com/DED-AI-Systems/ded-ai-dlh-hub-open-source/main/docs/img/conexoes.png) | ![Processos com etapas e histórico](https://raw.githubusercontent.com/DED-AI-Systems/ded-ai-dlh-hub-open-source/main/docs/img/processos.png) |
 
 ## Instalar
 
@@ -83,6 +93,8 @@ Traefik, ou um Application Load Balancer da AWS). Use o endereço com `https://`
 - **Convites**: sem servidor de e-mail, o painel mostra o link do convite para você copiar e mandar.
   Com SMTP no `.env` (`SMTP_HOST`, `SMTP_USER`...), os convites e o "esqueci a senha" saem por e-mail.
 - **Créditos**: não há cobrança por execução na instalação própria; a tela de créditos não aparece.
+- **Diagrama e download**: cada conexão mostra o caminho do dado (fonte → tabelas → etapas → destino) e onde
+  ele fica; os dados de uma execução podem ser baixados em CSV, Excel ou Parquet (link de 1 hora).
 
 ## Atualizar
 
