@@ -170,7 +170,7 @@ const ir = (p) => router.push(p)
 
     <!-- Números -->
     <div class="kpis">
-      <div class="cartao kpi clicavel" @click="ir('/app/conexoes')">
+      <div class="cartao kpi clicavel" role="link" tabindex="0" @click="ir('/app/conexoes')" @keydown.enter="ir('/app/conexoes')" :title="$t('Ver conexões')">
         <span>{{ $t('Conexões ativas') }}</span><strong>{{ ativas }}<small> / {{ conexoes.length }}</small></strong>
         <small v-if="plano?.limite_conexoes" class="muted">{{ $t('limite {p0}', { p0: (plano.limite_conexoes) }) }}</small>
         <div v-if="plano?.limite_conexoes" class="barra"><i :style="{ width: pct(conexoes.length, plano.limite_conexoes) + '%' }" /></div>
@@ -187,11 +187,11 @@ const ir = (p) => router.push(p)
         <span>{{ $t('Linhas no mês') }}</span><strong>{{ fmt.num(linhasMes) }}</strong>
         <small class="muted">{{ $t('sincronizadas com sucesso') }}</small>
       </div>
-      <div v-if="creditos" class="cartao kpi clicavel" @click="ir('/app/creditos')">
+      <div v-if="creditos" class="cartao kpi clicavel" role="link" tabindex="0" @click="ir('/app/creditos')" @keydown.enter="ir('/app/creditos')" :title="$t('Ver créditos')">
         <span>{{ $t('Créditos') }}</span><strong>{{ fmt.num(creditos.saldo) }}</strong>
         <small class="muted">{{ $t('{p0} usados no mês · renova {p1}', { p0: (fmt.num(creditos.consumo_mes)), p1: (new Date(creditos.renova_em + 'T12:00').toLocaleDateString(LOCALE)) }) }}</small>
       </div>
-      <div class="cartao kpi clicavel" @click="ir('/app/configuracoes')">
+      <div class="cartao kpi clicavel" role="link" tabindex="0" @click="ir('/app/configuracoes')" @keydown.enter="ir('/app/configuracoes')" :title="$t('Ver usuários')">
         <span>{{ $t('Usuários') }}</span><strong>{{ membros.length }}<small v-if="plano?.limite_usuarios"> / {{ plano.limite_usuarios }}</small></strong>
         <small class="muted">{{ papeis || '—' }}</small>
         <div v-if="plano?.limite_usuarios" class="barra"><i :style="{ width: pct(membros.length, plano.limite_usuarios) + '%' }" /></div>
@@ -258,8 +258,8 @@ const ir = (p) => router.push(p)
       </table></div>
     </div>
 
-    <!-- Falhas, fontes/destinos -->
-    <div class="grade-2">
+    <!-- Falhas, fontes e destinos -->
+    <div class="grade-3">
       <div class="cartao bloco">
         <h3>{{ $t('Falhas recentes') }}</h3>
         <p v-if="!falhasRecentes.length" class="muted">{{ $t('Nenhuma falha nos últimos {p0} dias.', { p0: (DIAS) }) }}</p>
@@ -271,19 +271,27 @@ const ir = (p) => router.push(p)
         </ul>
       </div>
       <div class="cartao bloco">
-        <div class="cab-bloco"><h3>{{ $t('Fontes e destinos') }}</h3>
-          <span class="muted">{{ fontes.length === 1 ? $t('1 fonte') : $t('{n} fontes', { n: fontes.length }) }} · {{ destinos.length === 1 ? $t('1 destino') : $t('{n} destinos', { n: destinos.length }) }}</span></div>
+        <div class="cab-bloco"><h3>{{ $t('Fontes') }}</h3>
+          <router-link to="/app/fontes" class="muted ver">{{ fontes.length === 1 ? $t('1 fonte') : $t('{n} fontes', { n: fontes.length }) }} →</router-link></div>
+        <p v-if="!fontes.length" class="muted">{{ $t('Nenhuma fonte cadastrada') }}.</p>
         <ul class="lista">
-          <li v-for="f in fontes.slice(0, 6)" :key="'f' + f.id" class="clicavel" @click="ir(`/app/fontes/${f.id}`)">
+          <li v-for="f in fontes.slice(0, 8)" :key="'f' + f.id" class="clicavel" @click="ir(`/app/fontes/${f.id}`)">
             <span class="linha"><ConectorIcone :titulo="conectores[f.conector]?.titulo" :categoria="conectores[f.conector]?.categoria" :tamanho="20" /><strong>{{ f.nome }}</strong></span>
-            <small :class="f.ultimo_teste_ok === false ? 't-erro' : 'muted'">{{ $t('{p0} · fonte', { p0: (f.ultimo_teste_ok === false ? $t('sem acesso') : f.ultimo_teste_ok ? $t('acesso ok') : $t('não testada')) }) }}</small>
-          </li>
-          <li v-for="d in destinos.slice(0, 6)" :key="'d' + d.id" class="clicavel" @click="ir(`/app/destinos/${d.id}`)">
-            <span class="linha"><ConectorIcone :titulo="conectores[d.conector]?.titulo" categoria="destino" :tamanho="20" /><strong>{{ d.nome }}</strong></span>
-            <small :class="d.ultimo_teste_ok === false ? 't-erro' : 'muted'">{{ $t('{p0} · destino', { p0: (d.ultimo_teste_ok === false ? $t('sem acesso') : d.ultimo_teste_ok ? $t('acesso ok') : $t('não testado')) }) }}</small>
+            <small :class="f.ultimo_teste_ok === false ? 't-erro' : 'muted'">{{ f.ultimo_teste_ok === false ? $t('sem acesso') : f.ultimo_teste_ok ? $t('acesso ok') : $t('não testada') }}</small>
           </li>
         </ul>
         <p v-if="semRodar.length" class="muted aviso-in">{{ $t('{p0} conexão(ões) ativa(s) ainda sem nenhuma execução.', { p0: (semRodar.length) }) }}</p>
+      </div>
+      <div class="cartao bloco">
+        <div class="cab-bloco"><h3>{{ $t('Destinos') }}</h3>
+          <router-link to="/app/destinos" class="muted ver">{{ destinos.length === 1 ? $t('1 destino') : $t('{n} destinos', { n: destinos.length }) }} →</router-link></div>
+        <p v-if="!destinos.length" class="muted">{{ $t('Nenhum destino cadastrado') }}.</p>
+        <ul class="lista">
+          <li v-for="d in destinos.slice(0, 8)" :key="'d' + d.id" class="clicavel" @click="ir(`/app/destinos/${d.id}`)">
+            <span class="linha"><ConectorIcone :titulo="conectores[d.conector]?.titulo" categoria="destino" :tamanho="20" /><strong>{{ d.nome }}</strong></span>
+            <small :class="d.ultimo_teste_ok === false ? 't-erro' : 'muted'">{{ d.ultimo_teste_ok === false ? $t('sem acesso') : d.ultimo_teste_ok ? $t('acesso ok') : $t('não testado') }}</small>
+          </li>
+        </ul>
       </div>
     </div>
   </section>
@@ -297,6 +305,10 @@ const ir = (p) => router.push(p)
 .atencao .muted { margin-left: 6px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .kpi { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.kpi.clicavel { position: relative; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.kpi.clicavel::after { content: '→'; position: absolute; top: 14px; right: 16px; color: var(--texto-3); font-size: 15px; transition: transform .15s, color .15s; }
+.kpi.clicavel:hover, .kpi.clicavel:focus-visible { border-color: var(--primaria); box-shadow: 0 4px 14px rgba(91, 85, 240, .12); transform: translateY(-1px); outline: none; }
+.kpi.clicavel:hover::after, .kpi.clicavel:focus-visible::after { color: var(--primaria); transform: translateX(3px); }
 .kpi > span { color: var(--texto-2); font-size: 13px; }
 .kpi strong { font-size: 28px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .kpi strong small { font-size: 15px; color: var(--texto-3); font-weight: 500; }
@@ -308,6 +320,12 @@ const ir = (p) => router.push(p)
 .t-erro { color: var(--erro); font-weight: 600; }
 .grade-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
 @media (max-width: 980px) { .grade-2 { grid-template-columns: 1fr; } }
+.grade-3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 1180px) { .grade-3 { grid-template-columns: 1fr 1fr; } .grade-3 > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 720px) { .grade-3 { grid-template-columns: 1fr; } }
+.ver { font-size: 13px; }
+.ver:hover { color: var(--primaria); }
+.lista li.clicavel:hover strong { color: var(--primaria); }
 .bloco { padding: 16px 18px; }
 .bloco h3, .cab-bloco h3 { font-size: 15px; margin: 0 0 12px; }
 .bloco h3.sub { margin-top: 18px; }

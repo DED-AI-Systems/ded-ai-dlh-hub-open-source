@@ -13,7 +13,7 @@ defineProps({ escuro: Boolean })
 </template>
 <style scoped>
 .idioma { display: inline-flex; align-items: center; gap: 4px; color: var(--texto-2); font-size: 13.5px; }
-.idioma select { border: 0; background: transparent; font: inherit; color: inherit; padding: 2px 0; cursor: pointer; width: auto; }
+.idioma select { border: 0; background: transparent !important; box-shadow: none; font: inherit; color: inherit; padding: 2px 0; height: auto; min-height: 0; cursor: pointer; width: auto; -webkit-appearance: auto; }
 .idioma select:focus { outline: 2px solid var(--primaria-clara); border-radius: 4px; }
 .idioma.escuro { color: var(--menu-texto); }
 .idioma.escuro select option { color: #1b1b2b; }
