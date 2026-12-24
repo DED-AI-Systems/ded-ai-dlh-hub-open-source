@@ -70,7 +70,7 @@ update "HubDedAI".planos p set
   recursos = p.recursos || v.recursos, descricao = v.descricao, sob_consulta = v.consulta, ordem = v.ordem
 from (values
   ('community',    'Community',    0::numeric,   null::numeric, 0::numeric,  0::numeric,    null::int, false, -1,
-     '{"sem_creditos": true, "construtor_ia": false, "papeis_avancados": false, "multi_org": false, "agenda_minima_min": 5, "suporte": "comunidade"}'::jsonb,
+     '{"sem_creditos": true, "construtor_ia": false, "papeis_avancados": false, "multi_org": false, "agenda_minima_min": 5, "suporte": "nenhum"}'::jsonb,
      'Grátis para sempre na sua máquina. Núcleo completo para 1 organização.'),
   ('teste',        'Teste grátis', 0,            null,          100,         0,             2,         false, 0,
      '{"construtor_ia": false, "papeis_avancados": false, "multi_org": false, "agenda_minima_min": 1440, "suporte": "email"}',

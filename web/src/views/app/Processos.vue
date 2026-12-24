@@ -145,7 +145,7 @@ onUnmounted(() => clearInterval(timer))
                 </tr>
                 <tr v-if="execAberta === e.id" class="detalhe">
                   <td :colspan="publicos ? 5 : 6">
-                    <ErroExecucao :erro="e.erro" pequeno />
+                    <ErroExecucao :erro="e.erro" pequeno :fechavel="false" />
                     <div class="etapas">
                       <div v-for="et in etapas[e.id] || []" :key="et.etapa" class="etapa" :class="MAP_ETAPA[et.status]">
                         <div class="linha">
@@ -156,7 +156,8 @@ onUnmounted(() => clearInterval(timer))
                           <small class="muted">{{ fmt.duracao(et.iniciada_em, et.finalizada_em) }}<template v-if="et.linhas"> · {{ fmt.num(et.linhas) }} linhas</template><template v-if="et.tentativa > 1"> · tentativa {{ et.tentativa }}</template></small>
                           <button v-if="et.log || et.erro" class="btn btn-link btn-p" @click="logAberto = logAberto === e.id + et.etapa ? null : e.id + et.etapa">{{ logAberto === e.id + et.etapa ? 'Esconder log' : 'Ver log' }}</button>
                         </div>
-                        <p v-if="et.erro" class="erro-etapa">{{ erroAmigavel(et.erro).mensagem }}</p>
+                        <p v-if="et.erro && store.superAdmin" class="erro-etapa">{{ erroAmigavel(et.erro).mensagem }}</p>
+                        <p v-else-if="et.status === 'executando' && et.tentativa > 1" class="muted pequeno">Tentando de novo.</p>
                         <pre v-if="logAberto === e.id + et.etapa" class="log">{{ et.log || 'Sem log.' }}</pre>
                         <div v-if="et.detalhe && Object.keys(et.detalhe).length && logAberto === e.id + et.etapa" class="streams">
                           <span v-for="(d, s) in et.detalhe" :key="s" class="selo">{{ s }}: {{ fmt.num(d.linhas) }} linhas</span>

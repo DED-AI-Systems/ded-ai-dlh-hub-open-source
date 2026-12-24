@@ -153,6 +153,8 @@ const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', curren
             agenda, logs e alertas para 1 organização, sem cobrança por execução. Construtor com IA, papel Tech lead, várias
             organizações e suporte com prazo fazem parte dos planos pagos: com uma chave de licença no <code>.env</code>, eles
             aparecem aqui sem reinstalar.</p>
+          <p v-if="!store.instancia.licenca" class="sem-suporte"><strong>Sem suporte:</strong> a edição Community não inclui atendimento da DED AI.
+            Dúvidas e problemas ficam por sua conta (documentação e GitHub). Para suporte com prazo, contrate um plano pago.</p>
         </div>
         <p v-if="org.status === 'teste'" class="muted" style="margin-top:6px">Teste até {{ new Date(org.teste_ate + 'T12:00').toLocaleDateString('pt-BR') }}.</p>
         <div class="uso">
@@ -201,4 +203,5 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .link-convite input { flex: 1; font: inherit; font-size: .8rem; padding: .4rem .5rem; border: 1px solid var(--borda, #ddd); border-radius: 6px }
 .plano-nota { font-size: .85rem; margin: .25rem 0 1rem }
 .edicao-info { margin-top: 10px; color: var(--texto-2); font-size: 14px; line-height: 1.55 }
+.sem-suporte { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: #fff6e5; color: #7a4b00 }
 </style>

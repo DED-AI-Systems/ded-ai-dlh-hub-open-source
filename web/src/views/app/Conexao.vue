@@ -125,7 +125,7 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
         <div class="cartao cartao-in"><small>Linhas na última</small><strong>{{ fmt.num(ultimaOk?.linhas) }}</strong></div>
         <div class="cartao cartao-in"><small>Frequência</small><strong>{{ agendaTxt }}</strong><small v-if="conexao.proxima_execucao">próxima {{ fmt.data(conexao.proxima_execucao) }}</small></div>
       </div>
-      <ErroExecucao v-if="ultima?.status === 'falhou'" titulo="A última execução falhou." :erro="ultima.erro || 'falhou'" />
+      <ErroExecucao v-if="ultima?.status === 'falhou'" :key="ultima.id" :chave="ultima.id" :erro="ultima.erro || 'falhou'" />
       <div class="cartao">
         <table class="tabela">
           <thead><tr><th>Stream</th><th>Modo</th><th>Linhas (última)</th><th>Tamanho</th><th>Dados pessoais tratados</th><th>Estado incremental</th></tr></thead>
@@ -161,7 +161,7 @@ function trocarAba(a) { aba.value = a; router.replace({ query: { aba: a } }) }
               <td class="muted">{{ { manual: 'Manual', agenda: 'Agendada', api: 'API' }[e.gatilho] }}</td>
             </tr>
             <tr v-if="aberta === e.id"><td colspan="6" class="log-cel">
-              <ErroExecucao :erro="e.erro" />
+              <ErroExecucao :erro="e.erro" :fechavel="false" />
               <pre class="log">{{ e.log || 'Sem log ainda.' }}</pre>
             </td></tr>
           </template>

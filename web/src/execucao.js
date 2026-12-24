@@ -77,3 +77,13 @@ export function erroAmigavel(texto) {
   const mensagem = [...new Set(msgs)].join('\n')
   return { mensagem, tecnico: mensagem === t ? '' : t }
 }
+
+// O que o cliente vê: só que houve um erro (sem etapa, serviço ou causa técnica). Créditos é exceção,
+// porque o cliente resolve sozinho. A equipe DED AI vê a causa em "Detalhes técnicos".
+export const MSG_ERRO_CLIENTE = 'Ocorreu um erro na execução. Se persistir, entre em contato com a DED AI.'
+export function mensagemCliente(texto) {
+  const t = (texto || '').trim()
+  if (!t) return ''
+  if (/créditos insuficientes/i.test(t)) return t.replace(/^[a-z]+:\s*/i, '')
+  return MSG_ERRO_CLIENTE
+}

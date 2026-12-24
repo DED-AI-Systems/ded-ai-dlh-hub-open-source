@@ -17,7 +17,7 @@ const PLANOS = [
     resumo: 'Grátis para sempre, na sua máquina.',
     creditos: 'Sem cobrança por execução', conexoes: 'Conexões ilimitadas',
     itens: ['Painel completo, igual ao da nuvem', 'Todos os conectores do catálogo', 'Proteção de dados pessoais (LGPD)',
-      'Agenda, histórico, logs e alertas', '1 organização · papéis Admin, Desenvolvedor e QA', 'Suporte da comunidade (GitHub)'],
+      'Agenda, histórico, logs e alertas', '1 organização · papéis Admin, Desenvolvedor e QA', 'Sem suporte da DED AI: você cuida da instalação'],
     cta: 'Instalar no meu servidor', href: REPO,
   },
   {
@@ -58,7 +58,7 @@ const COMPARA = [
   ['Construtor com IA', false, false, true, true],
   ['Papel Tech lead', false, false, true, true],
   ['Várias organizações', false, false, false, true],
-  ['Suporte', 'Comunidade', 'E-mail · 2 dias úteis', 'Prioritário · 4 h úteis', '24x7 · SLA 99,9%'],
+  ['Suporte', 'Sem suporte', 'E-mail · 2 dias úteis', 'Prioritário · 4 h úteis', '24x7 · SLA 99,9%'],
 ]
 
 const brl = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 0 })

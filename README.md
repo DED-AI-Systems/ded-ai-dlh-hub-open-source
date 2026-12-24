@@ -15,7 +15,7 @@ nuvem DED AI, para rodar no seu servidor, grátis.
 | Construtor de conectores com IA | | | ✓ | ✓ |
 | Papel Tech lead | | | ✓ | ✓ |
 | Várias organizações | | | | ✓ |
-| Suporte | Comunidade | E-mail | Prioritário | 24x7 com SLA |
+| Suporte | **Sem suporte** | E-mail | Prioritário | 24x7 com SLA |
 
 Detalhes e plano anual em [hub.dedai.com.br/#precos](https://hub.dedai.com.br/#precos).
 
@@ -124,6 +124,12 @@ docker compose build                                          # imagens locais
 ```
 
 Contribuições são bem-vindas: abra uma issue antes de mudanças grandes.
+
+## Suporte
+
+A edição Community **não tem suporte da DED AI**: instalação, atualização, backup e problemas ficam por
+conta de quem instala. Você pode abrir uma issue para relatar um bug, sem prazo nem garantia de resposta.
+Para suporte com prazo, contrate um plano pago em [hub.dedai.com.br/#precos](https://hub.dedai.com.br/#precos).
 
 ## Licença
 
