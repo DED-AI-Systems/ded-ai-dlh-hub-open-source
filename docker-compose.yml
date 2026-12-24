@@ -2,6 +2,7 @@
 #   ./configurar.sh          gera o .env com senhas e chaves
 #   docker compose up -d     sobe tudo; o painel abre em HUB_URL (porta 8080)
 #   docker compose pull && docker compose up -d     atualiza (as migrações rodam sozinhas)
+# Banco: o PostgreSQL que vem junto (serviço db) ou um seu (./configurar.sh --banco-externo, ver README).
 # Máquina mínima: 2 vCPU e 2 GB de memória (ex.: AWS t3.small), Docker 24+.
 name: ded-ai-hub
 
@@ -10,7 +11,7 @@ x-imagem-worker: &imagem-worker
   build: { context: ., target: worker }
 
 x-ambiente-worker: &ambiente-worker
-  HUB_DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db:5432/postgres
+  HUB_DATABASE_URL: postgresql+psycopg://${DB_ADMIN_USER:-postgres}:${POSTGRES_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=${DB_SSLMODE:-disable}
   SUPABASE_URL: http://web
   SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
   HUB_SITE_URL: ${HUB_URL}
@@ -21,6 +22,8 @@ x-ambiente-worker: &ambiente-worker
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
 services:
+  # Banco que vem junto. Com banco externo, o docker-compose.banco-externo.yml troca este serviço por
+  # uma checagem que só espera o seu PostgreSQL responder.
   db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -47,7 +50,7 @@ services:
       GOTRUE_API_PORT: "9999"
       API_EXTERNAL_URL: ${HUB_URL}/auth/v1
       GOTRUE_DB_DRIVER: postgres
-      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${AUTH_DB_PASSWORD}@db:5432/postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${AUTH_DB_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=${DB_SSLMODE:-disable}
       GOTRUE_DB_NAMESPACE: auth
       GOTRUE_SITE_URL: ${HUB_URL}
       GOTRUE_URI_ALLOW_LIST: ${HUB_URL}/**
@@ -75,7 +78,7 @@ services:
     restart: unless-stopped
     depends_on: { instalar: { condition: service_completed_successfully } }
     environment:
-      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD}@db:5432/postgres
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=${DB_SSLMODE:-disable}
       PGRST_DB_SCHEMAS: HubDedAI
       PGRST_DB_ANON_ROLE: anon
       PGRST_JWT_SECRET: ${JWT_SECRET}

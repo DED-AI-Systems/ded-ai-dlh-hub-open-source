@@ -1,0 +1,70 @@
+-- =====================================================================================
+-- DED AI Hub · preparação de um PostgreSQL seu para o Hub
+-- Gerado pelo ./configurar.sh com as senhas desta instalação: guarde como o .env e não publique.
+--
+-- Rode UMA vez, conectado no banco {{DB_NAME}} com um usuário administrador do seu PostgreSQL
+-- (no Amazon RDS/Aurora, o usuário master; no Azure/Cloud SQL, o admin do servidor):
+--   psql "host=<servidor> port=5432 dbname={{DB_NAME}} user=<seu admin> sslmode=require" -f banco-externo.sql
+-- Pode rodar de novo sem problema: só cria o que falta e reaplica as senhas.
+--
+-- Precisa de PostgreSQL 14+ e das extensões pgcrypto e uuid-ossp (vêm em todos os provedores).
+-- Cria só papéis e schemas do Hub; não mexe em nada que já exista no seu banco.
+-- =====================================================================================
+
+-- Extensões (pgcrypto: cifra as credenciais das fontes; uuid-ossp: usado pelo login)
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+create extension if not exists "uuid-ossp" with schema extensions;
+grant usage on schema extensions to public;
+
+-- Papéis do Hub (os mesmos do Supabase, que o login e a API do painel usam)
+do $$
+begin
+  if not exists (select from pg_roles where rolname = 'anon') then
+    create role anon nologin noinherit;
+  end if;
+  if not exists (select from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin noinherit;
+  end if;
+  if not exists (select from pg_roles where rolname = 'service_role') then
+    begin
+      create role service_role nologin noinherit bypassrls;
+    exception when insufficient_privilege then
+      -- Alguns bancos gerenciados não deixam criar papel com BYPASSRLS: o Hub funciona sem ele.
+      create role service_role nologin noinherit;
+      raise notice 'service_role criado sem BYPASSRLS (o provedor não permite). O Hub funciona assim.';
+    end;
+  end if;
+  if not exists (select from pg_roles where rolname = 'authenticator') then
+    create role authenticator login noinherit;
+  end if;
+  if not exists (select from pg_roles where rolname = 'supabase_auth_admin') then
+    create role supabase_auth_admin login createrole noinherit;
+  end if;
+  if not exists (select from pg_roles where rolname = 'hub_admin') then
+    create role hub_admin login createrole;
+  end if;
+end $$;
+
+alter role authenticator       password '{{AUTHENTICATOR_SENHA}}';
+alter role supabase_auth_admin password '{{AUTH_SENHA}}';
+alter role hub_admin           password '{{HUB_ADMIN_SENHA}}';
+
+grant anon, authenticated, service_role to authenticator;
+-- hub_admin instala e opera o Hub: dá as permissões das tabelas aos papéis acima
+grant anon, authenticated, service_role, authenticator to hub_admin;
+grant supabase_auth_admin to hub_admin;
+
+-- Schema do login (as tabelas de usuários ficam aqui; o serviço de login cria sozinho).
+-- No PostgreSQL 16+ quem cria o schema em nome de supabase_auth_admin precisa poder assumir esse papel.
+do $$ begin
+  execute format('grant supabase_auth_admin to %I', current_user);
+exception when others then null;   -- superusuário, ou já tem
+end $$;
+create schema if not exists auth authorization supabase_auth_admin;
+alter role supabase_auth_admin set search_path = auth;
+
+grant connect, create on database "{{DB_NAME}}" to supabase_auth_admin, hub_admin;
+alter database "{{DB_NAME}}" set search_path = "$user", public, extensions;
+
+select 'Banco pronto para o DED AI Hub. Agora: docker compose up -d' as proximo_passo;

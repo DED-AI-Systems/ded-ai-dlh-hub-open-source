@@ -3,3 +3,4 @@ _teste/
 web/node_modules/
 web/dist/
 __pycache__/
+banco-externo.sql

@@ -113,9 +113,36 @@ Versões seguem o padrão semântico (1.0.0, 1.0.1, 1.1.0...): veja as mudanças
 `1.0.1`, `1.0`, `1` e `latest`. Em produção, fixe uma versão no `.env` (`HUB_VERSAO=1.0.1`) e troque quando
 quiser atualizar; `HUB_VERSAO=1.0` recebe só as correções da 1.0.
 
+## Banco de dados próprio (opcional)
+
+Por padrão o Hub usa o PostgreSQL que vem junto (serviço `db`) e você não precisa fazer nada. Se a sua
+empresa prefere um PostgreSQL dela (Amazon RDS, Aurora, Azure, Google Cloud SQL ou um servidor próprio),
+escolha a opção 2 no `./configurar.sh`, ou passe os dados direto:
+
+```bash
+./configurar.sh --banco-externo --db-host meubanco.xxxx.us-east-1.rds.amazonaws.com --db-porta 5432 --db-nome hub --db-ssl require
+```
+
+O script gera o `banco-externo.sql`, com as senhas desta instalação, e mostra os passos:
+
+1. Crie o banco (`hub`, no exemplo) no seu PostgreSQL, se ainda não existir. Precisa ser PostgreSQL 14+.
+2. Rode o script uma vez, com um usuário administrador do seu banco (no RDS, o usuário master):
+   ```bash
+   psql "host=meubanco... port=5432 dbname=hub user=<seu admin> sslmode=require" -f banco-externo.sql
+   ```
+   Ele cria só os papéis e schemas do Hub (`hub_admin`, login e API do painel) e as extensões `pgcrypto` e
+   `uuid-ossp`. Não mexe no que já existe e pode rodar de novo. Não precisa de superusuário.
+3. Libere a porta do banco para a máquina do Hub (security group ou firewall).
+4. `docker compose up -d`. O compose sobe sem o PostgreSQL local, e a instalação cria as tabelas no seu banco.
+
+Perdeu o `banco-externo.sql`? `./configurar.sh --script-banco` gera de novo a partir do `.env`. O arquivo
+tem senhas: guarde como o `.env` e não publique (ele já está no `.gitignore`). Use conexão direta ou
+pooler em modo *session*: em modo *transaction* a API do painel não recebe os avisos de mudança.
+
 ## Backup
 
-Tudo que importa está no volume do banco:
+Com o banco que vem junto, tudo que importa está no volume do banco (com banco próprio, use o backup
+do seu provedor):
 
 ```bash
 docker compose exec -T db pg_dump -U postgres -Fc postgres > hub-$(date +%F).dump

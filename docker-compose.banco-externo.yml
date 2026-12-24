@@ -1,0 +1,19 @@
+# DED AI Hub · banco externo: o Hub usa um PostgreSQL seu (RDS, Aurora, Azure, Cloud SQL, servidor próprio...).
+# O ./configurar.sh --banco-externo liga este arquivo pelo COMPOSE_FILE do .env; não precisa usar à mão.
+# O serviço db deixa de subir um banco: vira uma checagem que espera o seu PostgreSQL aceitar conexões,
+# e o resto (login, API, instalação e worker) conecta em DB_HOST.
+services:
+  db:
+    image: postgres:16-alpine
+    command: ["sh", "-c", "echo \"Banco externo: $$DB_HOST:$$DB_PORT/$$DB_NAME\"; trap 'exit 0' TERM INT; while :; do sleep 3600 & wait $$!; done"]
+    environment:
+      DB_HOST: ${DB_HOST:?Defina DB_HOST no .env}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-hub}
+      PGSSLMODE: ${DB_SSLMODE:-require}
+      PGCONNECT_TIMEOUT: "5"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h \"$$DB_HOST\" -p \"$$DB_PORT\" -d \"$$DB_NAME\" -U hub_admin"]
+      interval: 5s
+      timeout: 8s
+      retries: 60
