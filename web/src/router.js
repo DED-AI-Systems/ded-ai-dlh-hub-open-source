@@ -8,7 +8,10 @@ const routes = [
   // Instalação própria: sem a página de vendas, abre direto o painel.
   NUVEM ? { path: '/', component: () => import('./views/Landing.vue'), meta: { publico: true } } : { path: '/', redirect: '/app' },
   { path: '/credenciais/:token', component: () => import('./views/Credenciais.vue'), meta: { publico: true } },
+  // Termos, privacidade e DPA: só na nuvem (na instalação própria vale o termo do repositório)
+  ...(NUVEM ? ['termos', 'privacidade', 'dpa'].map((doc) => ({ path: '/' + doc, component: () => import('./views/Legal.vue'), meta: { publico: true, doc } })) : []),
   { path: '/app/entrar', component: () => import('./views/Entrar.vue'), meta: { publico: true } },
+  ...(NUVEM ? [{ path: '/app/criar-conta', component: () => import('./views/CriarConta.vue'), meta: { publico: true } }] : []),
   { path: '/app/definir-senha', component: () => import('./views/DefinirSenha.vue'), meta: { publico: true } },
   {
     path: '/app',

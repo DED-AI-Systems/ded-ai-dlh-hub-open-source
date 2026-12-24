@@ -10,4 +10,4 @@ echo "== Banco novo";      bash scripts/migrar.sh
 echo "== Segunda passada"; bash scripts/migrar.sh | tee /tmp/segunda.txt; grep -q "0 arquivo(s) aplicado(s)" /tmp/segunda.txt
 echo "== Reaplicar tudo";  bash scripts/migrar.sh --tudo
 echo "== Permissões (RLS)"
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qtA -f supabase/testes/teste_rls.sql | grep -E "RLS|ALERTAS|UMA CONTA|PROCESSOS|CRÉDITOS|HIERARQUIA|PLANOS|LIMITES|FRESCOR"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qtA -f supabase/testes/teste_rls.sql | grep -E "RLS|ALERTAS|UMA CONTA|PROCESSOS|CRÉDITOS|HIERARQUIA|PLANOS|LIMITES|FRESCOR|CADASTRO"

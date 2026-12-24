@@ -75,7 +75,7 @@ const DUVIDAS = [
       { p: $t('Pago por execução que falhou?'), r: $t('Não. Execução que falha ou é cancelada devolve os créditos automaticamente, e o estorno aparece no extrato.') },
       { p: $t('O que acontece se os créditos acabarem?'), r: $t('As integrações não são apagadas nem desconfiguradas: só deixam de rodar até a recarga, e o painel avisa antes de começar. É possível comprar créditos avulsos, que não expiram, ou mudar de plano.') },
       { p: $t('Os créditos do mês acumulam?'), r: $t('Os créditos do plano renovam todo dia 1º e não acumulam. Os créditos avulsos que você comprar não expiram.') },
-      { p: $t('Quanto custa cada plano?'), r: $t('Community é grátis, na sua máquina. Na nuvem DED AI: Essencial R$ 249 por mês (R$ 212 no anual) com 1.000 créditos e até 10 conexões; Premium R$ 990 por mês (R$ 842 no anual) com 5.000 créditos, até 50 conexões, Construtor com IA e o papel Tech lead; Enterprise a partir de R$ 3.900 por mês, sob contrato, com várias organizações, SLA e a opção de rodar na sua nuvem.') },
+      { p: $t('Quanto custa cada plano?'), r: $t('Community é grátis, na sua máquina. Na nuvem DED AI: Essencial R$ 249 por mês (R$ 212 no anual) com 1.000 créditos e até 10 conexões; Premium R$ 990 por mês (R$ 842 no anual) com 5.000 créditos, até 50 conexões, Construtor com IA e o papel Tech lead; Enterprise a partir de R$ 3.900 por mês, sob contrato, com várias organizações, SLA em contrato e a opção de rodar na sua nuvem.') },
       { p: $t('O Community é grátis mesmo? Qual é a pegadinha?'), r: $t('É grátis, sem limite de tempo e de linhas, com até 10 conexões e 5 usuários por instalação. Ele traz o núcleo completo: painel, todos os conectores, LGPD, agenda, logs e alertas, para uma organização. Para mais conexões, mais pessoas ou várias equipes, o caminho é um plano pago, numa instalação só (veja o termo de uso no GitHub). Você cuida do servidor, e a edição Community não tem suporte da DED AI: dúvidas e problemas ficam com você (documentação e GitHub). Ficam só nos planos pagos o Construtor com IA, várias organizações, o papel Tech lead, o Lakehouse DED AI e o suporte.') },
       { p: $t('Qual é a licença do Community?'), r: $t('Elastic License 2.0 (ELv2), a mesma do Airbyte. Você pode usar, alterar e rodar na sua empresa à vontade. Só não pode vender o Hub como serviço gerenciado para terceiros nem remover ou contornar a chave de licença dos recursos pagos.') },
       { p: $t('Do que preciso para instalar na minha AWS?'), r: $t('Uma máquina Linux com Docker (2 vCPU e 2 GB de memória dão conta, como uma t3.small). Clone o repositório público, rode ./configurar.sh, que gera as senhas e chaves, e docker compose up -d. Banco, login, painel e worker sobem juntos; o painel abre na porta 8080.') },
@@ -149,9 +149,9 @@ const GRUPOS = [
 ]
 const IMPLANTACAO = [
   { t: $t('Nuvem DED AI'), selo: $t('Mais rápido'), d: $t('Totalmente gerenciado: a DED AI cuida de servidor, atualização, monitoramento e suporte. Comece com 14 dias grátis.'),
-    itens: [$t('Lakehouse DED AI incluído'), $t('Suporte com prazo'), $t('Sem servidor para cuidar')], cta: $t('Começar teste grátis'), msg: $t('Olá! Quero começar o teste grátis do Hub.') },
+    itens: [$t('Lakehouse DED AI incluído'), $t('Suporte com prazo'), $t('Sem servidor para cuidar')], cta: $t('Começar teste grátis'), para: '/app/criar-conta' },
   { t: $t('Na sua nuvem'), selo: $t('Premium e Enterprise'), d: $t('O Hub inteiro roda na conta AWS da sua empresa, com chave de licença. Dados e credenciais nunca saem do seu ambiente.'),
-    itens: [$t('Banco PostgreSQL seu ou o que vem junto'), $t('Mesmo painel e mesmos conectores'), $t('Suporte e SLA da DED AI')], cta: $t('Falar com vendas'), msg: $t('Olá! Quero rodar o Hub na nuvem da minha empresa.') },
+    itens: [$t('Banco PostgreSQL seu ou o que vem junto'), $t('Mesmo painel e mesmos conectores'), $t('Suporte da DED AI e SLA em contrato')], cta: $t('Falar com vendas'), msg: $t('Olá! Quero rodar o Hub na nuvem da minha empresa.') },
   { t: 'Community', selo: $t('Código aberto'), d: $t('O núcleo do Hub, grátis, no seu servidor, com um docker compose. Ideal para uma equipe começar e avaliar.'),
     itens: [$t('Até 10 conexões e 5 usuários'), $t('Licença Elastic 2.0'), $t('Sem suporte da DED AI')], cta: $t('Ver no GitHub'), href: REPO },
 ]
@@ -178,7 +178,7 @@ const IMPLANTACAO = [
             <SeletorIdioma escuro />
             <router-link to="/app/entrar" class="entrar">{{ $t('Entrar') }}</router-link>
             <a :href="linkZap($t('Olá! Quero falar com vendas sobre o Hub.'))" target="_blank" rel="noopener" class="btn btn-contorno" @click="contato('topo-vendas')">{{ $t('Falar com vendas') }}</a>
-            <a :href="linkZap($t('Olá! Quero começar o teste grátis do Hub.'))" target="_blank" rel="noopener" class="btn btn-primario" @click="contato('topo-teste')">{{ $t('Começar grátis') }}</a>
+            <router-link to="/app/criar-conta" class="btn btn-primario" @click="contato('topo-teste')">{{ $t('Começar grátis') }}</router-link>
           </span>
         </nav>
         <button class="hamb" :aria-label="$t('Menu')" @click="menuAberto = !menuAberto">☰</button>
@@ -193,7 +193,7 @@ const IMPLANTACAO = [
         <h1>{{ $t('Os dados de todos os seus sistemas,') }}<br />{{ $t('num lugar só.') }} <em>{{ $t('Todo dia.') }}</em></h1>
         <p class="lead">{{ $t('Você passa o link, o usuário e a senha. A DED AI conecta bancos, planilhas, ERPs, APIs e dados públicos e entrega tudo organizado para relatório, BI e IA, com LGPD cuidada desde o primeiro dia.') }}</p>
         <div class="ctas">
-          <a :href="linkZap($t('Olá! Quero começar o teste grátis do Hub.'))" target="_blank" rel="noopener" class="btn btn-primario grande" @click="contato('hero')">{{ $t('Começar teste grátis') }}</a>
+          <router-link to="/app/criar-conta" class="btn btn-primario grande" @click="contato('hero')">{{ $t('Começar teste grátis') }}</router-link>
           <a :href="linkZap($t('Olá! Quero falar com vendas sobre o Hub.'))" target="_blank" rel="noopener" class="btn btn-claro grande" @click="contato('hero-vendas')">{{ $t('Falar com vendas') }}</a>
           <a :href="REPO" target="_blank" rel="noopener" class="github" @click="contato('hero-github')">
             <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
@@ -308,7 +308,8 @@ const IMPLANTACAO = [
             <h3>{{ i.t }}</h3>
             <p>{{ i.d }}</p>
             <ul><li v-for="x in i.itens" :key="x">{{ x }}</li></ul>
-            <a :href="i.href || linkZap(i.msg)" target="_blank" rel="noopener" class="btn" :class="i.href ? 'btn-claro' : 'btn-primario'" @click="contato('impl-' + i.t)">{{ i.cta }}</a>
+            <router-link v-if="i.para" :to="i.para" class="btn btn-primario" @click="contato('impl-' + i.t)">{{ i.cta }}</router-link>
+            <a v-else :href="i.href || linkZap(i.msg)" target="_blank" rel="noopener" class="btn" :class="i.href ? 'btn-claro' : 'btn-primario'" @click="contato('impl-' + i.t)">{{ i.cta }}</a>
           </article>
         </div>
         <div class="fronteira">
@@ -382,7 +383,7 @@ const IMPLANTACAO = [
           <p>{{ $t('Conte para a gente. A primeira integração funcionando sai rápido.') }}</p>
         </div>
         <div class="cta-botoes">
-          <a :href="linkZap($t('Olá! Quero começar o teste grátis do Hub.'))" target="_blank" rel="noopener" class="btn grande branco" @click="contato('rodape')">{{ $t('Começar teste grátis') }}</a>
+          <router-link to="/app/criar-conta" class="btn grande branco" @click="contato('rodape')">{{ $t('Começar teste grátis') }}</router-link>
           <a :href="linkZap($t('Olá! Quero falar com vendas sobre o Hub.'))" target="_blank" rel="noopener" class="btn grande btn-contorno-claro" @click="contato('rodape-vendas')">{{ $t('Falar com vendas') }}</a>
         </div>
       </div>
@@ -405,6 +406,10 @@ const IMPLANTACAO = [
           <a href="https://dedai.com.br" target="_blank" rel="noopener">DED AI Systems</a>
           <a :href="linkZap($t('Olá! Tenho uma dúvida sobre o DED AI Hub.'))" target="_blank" rel="noopener">{{ $t('Contato') }}</a>
           <router-link to="/app/entrar">{{ $t('Área do cliente') }}</router-link></div>
+        <div><h4>{{ $t('Legal') }}</h4>
+          <router-link to="/termos">{{ $t('Termos de uso') }}</router-link>
+          <router-link to="/privacidade">{{ $t('Política de privacidade') }}</router-link>
+          <router-link to="/dpa">{{ $t('Acordo de tratamento de dados') }}</router-link></div>
       </div>
       <div class="conteiner rodape-base">
         <a href="https://dedai.com.br" target="_blank" rel="noopener" class="empresa"><DedAiMarca tema="escuro" :altura="16" /><span>{{ $t('Hub é um produto da DED AI Systems') }}</span></a>
@@ -582,7 +587,7 @@ const IMPLANTACAO = [
 .btn-contorno-claro { background: transparent; border: 1px solid rgba(255, 255, 255, .6); color: #fff; }
 
 .rodape { background: var(--noite); color: #b7b5dd; padding: 64px 0 28px; }
-.rodape-grade { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 30px; }
+.rodape-grade { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr 1.2fr; gap: 28px; }
 .rodape-marca p { margin: 14px 0; color: #9896c2; }
 .rodape h4 { color: #fff; font-size: 14px; margin-bottom: 14px; }
 .rodape-grade > div:not(.rodape-marca) { display: flex; flex-direction: column; gap: 9px; }

@@ -31,4 +31,4 @@ A Community não tem suporte da DED AI. Instalação, atualização, backup e pr
 
 ## Contato
 
-DED AI Systems · https://hub.dedai.com.br · licenciamento: equipe@dedai.com.br
+DED AI Systems · https://hub.dedai.com.br · licenciamento: adminstrator@dedai.com.br

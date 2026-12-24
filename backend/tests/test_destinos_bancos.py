@@ -142,3 +142,23 @@ def test_sqlserver():
             return dict(c.execute(sa.text("select id, nome from dbo.erp__clientes")).all())
 
     ciclo(dest, ler)
+
+
+@pytest.mark.skipif(not os.getenv("HUB_TESTE_ORACLE"), reason="sem Oracle de teste")
+def test_oracle():
+    import sqlalchemy as sa
+
+    h, p = os.environ["HUB_TESTE_ORACLE"].split(":")
+    dest = DESTINATIONS["oracle_destino"](
+        {"host": h, "port": int(p), "service_name": "FREEPDB1", "username": "hub", "password": "Teste123"}
+    )
+    with dest.engine().begin() as c:
+        c.execute(
+            sa.text("begin execute immediate 'drop table erp__clientes purge'; exception when others then null; end;")
+        )
+
+    def ler():
+        with dest.engine().connect() as c:
+            return {int(a): b for a, b in c.execute(sa.text("select id, nome from erp__clientes")).all()}
+
+    ciclo(dest, ler)

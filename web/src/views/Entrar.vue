@@ -6,7 +6,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { supabase, traduzir } from '../supabase.js'
 import Captcha from '../components/Captcha.vue'
-import { TURNSTILE_SITE_KEY } from '../edicao.js'
+import { NUVEM, TURNSTILE_SITE_KEY } from '../edicao.js'
 import { carregarSessao, store } from '../store.js'
 import { t as $t } from '../i18n.js'
 
@@ -59,7 +59,9 @@ async function esqueci() {
       <Captcha ref="captcha" acao="login" @token="token = $event" />
       <button class="btn btn-primario cheio" :disabled="ocupado">{{ ocupado ? $t('Entrando…') : $t('Entrar') }}</button>
       <button type="button" class="btn btn-link esq" @click="esqueci">{{ $t('Esqueci a senha') }}</button>
-      <p class="muted pequeno rodape">{{ $t('Ainda não é cliente?') }} <router-link to="/#contato">{{ $t('Fale com a DED AI') }}</router-link></p>
+      <p class="muted pequeno rodape">{{ $t('Ainda não é cliente?') }}
+        <router-link v-if="NUVEM" to="/app/criar-conta">{{ $t('Criar conta grátis') }}</router-link>
+        <router-link v-else to="/#contato">{{ $t('Fale com a DED AI') }}</router-link></p>
     </form>
     <Copyright />
   </main>

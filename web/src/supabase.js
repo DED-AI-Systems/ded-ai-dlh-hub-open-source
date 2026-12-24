@@ -81,9 +81,9 @@ export const fmt = {
     return new Date(v).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
   },
   relativo(v) {
-    if (!v) return 'nunca'
+    if (!v) return $t('nunca')
     const s = Math.round((Date.now() - new Date(v)) / 1000)
-    if (s < 60) return 'agora'
+    if (s < 60) return $t('agora')
     if (s < 3600) return $t('há {v0} min', { v0: (Math.floor(s / 60)) })
     if (s < 86400) return $t('há {v0} h', { v0: (Math.floor(s / 3600)) })
     return $t('há {v0} d', { v0: (Math.floor(s / 86400)) })

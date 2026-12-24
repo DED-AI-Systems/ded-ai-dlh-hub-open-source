@@ -607,3 +607,42 @@ select (select count(*) from "HubDedAI".frescor) = 2 as frescor_visivel \gset
 reset role;
 rollback;
 select 'FRESCOR: todos os testes passaram' as resultado;
+
+-- 16. CADASTRO: conta criada pelo Hub ganha organização de teste e aceite dos termos.
+reset role;
+select set_config('request.jwt.claims', '', false);
+begin;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000201', 'dona@lojax.com', '{"sistema": "hub", "empresa": "Loja X", "nome": "Dona", "termos": "1.0"}'),
+  ('00000000-0000-0000-0000-000000000202', 'obra@construtora.com', '{"sistema": "obras", "empresa": "Construtora"}'),
+  ('00000000-0000-0000-0000-000000000203', 'sem@empresa.com', '{"sistema": "hub"}');
+select (select count(*) = 1 from "HubDedAI".organizacoes o join "HubDedAI".membros m on m.organizacao_id = o.id
+          where m.user_id = '00000000-0000-0000-0000-000000000201' and o.nome = 'Loja X' and o.plano_id = 'teste'
+            and o.status = 'teste' and o.teste_ate = current_date + 14 and m.papel = 'admin' and m.email = 'dona@lojax.com')
+   and (select count(*) = 3 from "HubDedAI".aceites_termos where user_id = '00000000-0000-0000-0000-000000000201')
+   and not exists (select 1 from "HubDedAI".membros where user_id in ('00000000-0000-0000-0000-000000000202', '00000000-0000-0000-0000-000000000203'))
+   as cadastro_ok \gset
+\if :cadastro_ok
+\else
+  select 1/0 as cadastro_errado;
+\endif
+-- quem se cadastrou tem acesso ao Hub e vê só a própria organização
+select pg_temp.como('00000000-0000-0000-0000-000000000201');
+select "HubDedAI".tem_acesso_hub() and (select count(*) = 1 from "HubDedAI".organizacoes) as cadastro_acesso \gset
+\if :cadastro_acesso
+\else
+  select 1/0 as cadastro_sem_acesso;
+\endif
+reset role;
+select set_config('request.jwt.claims', '', false);
+-- na instalação própria o gatilho não cria nada
+insert into "HubDedAI".config (chave, valor) values ('edicao', '"community"') on conflict (chave) do update set valor = excluded.valor;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000204', 'outra@loja.com', '{"sistema": "hub", "empresa": "Outra"}');
+select not exists (select 1 from "HubDedAI".membros where user_id = '00000000-0000-0000-0000-000000000204') as cadastro_proprio_ok \gset
+\if :cadastro_proprio_ok
+\else
+  select 1/0 as cadastro_na_instalacao_propria;
+\endif
+rollback;
+select 'CADASTRO: todos os testes passaram' as resultado;

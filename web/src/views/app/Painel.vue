@@ -134,7 +134,7 @@ function cronTexto(cron) {
 const agendaTxt = (c) => AGENDAS.find(a => a.cron === c.agenda)?.label || (c.agenda ? cronTexto(c.agenda) : $t('Manual'))
 const daqui = (v) => {
   const s = Math.round((new Date(v) - Date.now()) / 1000)
-  if (s <= 60) return 'agora'
+  if (s <= 60) return $t('agora')
   if (s < 3600) return $t('em {v0} min', { v0: (Math.round(s / 60)) })
   if (s < 86400) return $t('em {v0} h', { v0: (Math.round(s / 3600)) })
   return fmt.data(v)

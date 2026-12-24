@@ -27,7 +27,7 @@ const PLANOS = [
     creditos: $t('1.000 créditos por mês'), conexoes: $t('Até 10 conexões'),
     itens: [$t('Tudo do Community, rodando na nuvem DED AI'), $t('Lakehouse DED AI incluído (bronze por data)'), $t('Agenda a partir de 1 hora'),
       $t('Fontes públicas do Brasil (RFB, PGFN, ANEEL)'), $t('Crédito extra R$ 0,30'), $t('Suporte por e-mail em até 2 dias úteis')],
-    cta: $t('Começar teste grátis'),
+    cta: $t('Começar teste grátis'), para: '/app/criar-conta',
   },
   {
     id: 'premium', nome: 'Premium', mensal: 990, anual: 842, destaque: true, selo: $t('Mais escolhido'),
@@ -39,10 +39,10 @@ const PLANOS = [
   },
   {
     id: 'enterprise', nome: 'Enterprise', mensal: null, a_partir: 3900, selo: $t('Sob contrato'),
-    resumo: $t('Várias empresas, SLA e a opção de rodar na sua nuvem.'),
+    resumo: $t('Várias empresas, SLA em contrato e a opção de rodar na sua nuvem.'),
     creditos: $t('25.000 créditos por mês'), conexoes: $t('Conexões ilimitadas'),
     itens: [$t('Tudo do Premium'), $t('Várias organizações (grupos e holdings)'), $t('Instalação na sua AWS com licença'),
-      $t('SLA de 99,9% e suporte 24x7'), $t('Agenda a partir de 5 minutos · crédito extra R$ 0,15'), $t('Gerente de conta e contrato com NF')],
+      $t('SLA e horário de suporte definidos em contrato'), $t('Agenda a partir de 5 minutos · crédito extra R$ 0,15'), $t('Gerente de conta e contrato com NF')],
     cta: $t('Pedir proposta'),
   },
 ]
@@ -60,7 +60,7 @@ const COMPARA = [
   [$t('Construtor com IA'), false, false, true, true],
   [$t('Papel Tech lead'), false, false, true, true],
   [$t('Várias organizações'), false, false, false, true],
-  [$t('Suporte'), $t('Sem suporte'), $t('E-mail · 2 dias úteis'), $t('Prioritário · 4 h úteis'), $t('24x7 · SLA 99,9%')],
+  [$t('Suporte'), $t('Sem suporte'), $t('E-mail · 2 dias úteis'), $t('Prioritário · 4 h úteis'), $t('Dedicado · SLA em contrato')],
 ]
 
 const brl = (v) => v.toLocaleString(LOCALE, { minimumFractionDigits: 0 })
@@ -93,7 +93,8 @@ async function copiar() {
         <p class="cobranca">{{ p.id === 'community' ? $t('Licença Elastic 2.0 · docker compose') : p.mensal === null ? $t('Contrato anual') : anual ? $t('R$ {v0} por ano', { v0: (brl(p.anual * 12)) }) : $t('Sem fidelidade') }}</p>
         <p class="cota"><b>{{ p.creditos }}</b><br />{{ p.conexoes }}</p>
         <ul><li v-for="i in p.itens" :key="i">{{ i }}</li></ul>
-        <a v-if="p.href" :href="p.href" target="_blank" rel="noopener" class="btn" @click="emit('contato', 'precos-' + p.id)">{{ p.cta }}</a>
+        <router-link v-if="p.para" :to="p.para" class="btn" :class="{ 'btn-primario': p.destaque }" @click="emit('contato', 'precos-' + p.id)">{{ p.cta }}</router-link>
+        <a v-else-if="p.href" :href="p.href" target="_blank" rel="noopener" class="btn" @click="emit('contato', 'precos-' + p.id)">{{ p.cta }}</a>
         <a v-else :href="props.linkZap(mensagem(p))" target="_blank" rel="noopener" class="btn"
            :class="{ 'btn-primario': p.destaque }" @click="emit('contato', 'precos-' + p.id)">{{ p.cta }}</a>
       </article>

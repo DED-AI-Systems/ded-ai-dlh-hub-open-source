@@ -8,6 +8,7 @@ create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 create schema if not exists auth;
 create table if not exists auth.users (id uuid primary key default extensions.gen_random_uuid(), email text unique);
+alter table auth.users add column if not exists raw_user_meta_data jsonb not null default '{}';
 create or replace function auth.uid() returns uuid language sql stable as
   $$ select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub', '')::uuid $$;
 create or replace function auth.role() returns text language sql stable as

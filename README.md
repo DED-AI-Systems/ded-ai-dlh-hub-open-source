@@ -19,7 +19,7 @@ nuvem DED AI, para rodar no seu servidor, grátis.
 | Construtor de conectores com IA | | | ✓ | ✓ |
 | Papel Tech lead | | | ✓ | ✓ |
 | Várias organizações | | | | ✓ |
-| Suporte | **Sem suporte** | E-mail | Prioritário | 24x7 com SLA |
+| Suporte | **Sem suporte** | E-mail | Prioritário | Dedicado, SLA em contrato |
 
 Detalhes e plano anual em [hub.dedai.com.br/#precos](https://hub.dedai.com.br/#precos).
 

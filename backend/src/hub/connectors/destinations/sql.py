@@ -39,6 +39,10 @@ def tipo_sql(t: pa.DataType, dialeto: str) -> sa.types.TypeEngine:
     if n == "integer":
         return sa.BigInteger()
     if n == "number":
+        if dialeto == "oracle":  # no Oracle a precisão do FLOAT é binária: BINARY_DOUBLE é o double de 64 bits
+            from sqlalchemy.dialects import oracle
+
+            return oracle.BINARY_DOUBLE()
         return sa.Float(precision=53)
     if n == "date":
         return sa.Date()

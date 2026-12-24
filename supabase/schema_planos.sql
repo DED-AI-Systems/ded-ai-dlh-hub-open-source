@@ -7,7 +7,7 @@
 --               sem cobrança por execução. Papel Tech lead e Construtor com IA ficam de fora.
 --   Essencial   nuvem DED AI, créditos por mês, suporte por e-mail.
 --   Premium     + Construtor com IA, papel Tech lead, agenda de 15 min, suporte prioritário.
---   Enterprise  + várias organizações, SLA, suporte 24x7, contrato e opção de instalar no cliente.
+--   Enterprise  + várias organizações, SLA e suporte definidos em contrato, opção de instalar no cliente.
 --
 --   config      edicao ('cloud' na hub.dedai.com.br, 'community' ou 'autogerida' na máquina do
 --               cliente) e a licença validada pelo "hub instalar" (HUB_LICENSE_KEY).
@@ -84,7 +84,7 @@ from (values
      'Para o time de dados: conectores sob medida com IA e a hierarquia completa.'),
   ('empresa',      'Enterprise',   3900,         null,          25000,       0.15,          null,      true,  3,
      '{"construtor_ia": true, "papeis_avancados": true, "multi_org": true, "agenda_minima_min": 5, "suporte": "sla", "autogerida": true}',
-     'Várias organizações, SLA e a opção de rodar na sua nuvem com licença.')
+     'Várias organizações, SLA em contrato e a opção de rodar na sua nuvem com licença.')
 ) v(id, nome, preco, anual, creditos, credito, conexoes, consulta, ordem, recursos, descricao)
 where p.id = v.id;
 

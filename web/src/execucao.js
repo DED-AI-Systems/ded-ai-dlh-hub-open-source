@@ -28,7 +28,7 @@ export function rotulo(e) {
     case 'executando': {
       const agora = etapas.find(x => x.status === 'executando')
       if (agora) {
-        const t = agora.tentativa > 1 ? ` · tentativa ${agora.tentativa}` : ''
+        const t = agora.tentativa > 1 ? ' · ' + $t('tentativa {n}', { n: agora.tentativa }) : ''
         return { cls: 'info', texto: (ETAPAS[agora.etapa]?.fazendo || $t('Executando')) + t, anima: true }
       }
       if (etapas.some(x => x.status === 'ok')) return { cls: 'info', texto: $t('Indo para a próxima etapa'), anima: true }
@@ -39,13 +39,29 @@ export function rotulo(e) {
   }
 }
 
-const TECNICO = /AWS Batch job|arn:aws|Traceback|\{'jobArn'|Exception:|exitCode|statusReason|psycopg|sqlalchemy|botocore/i
+const TECNICO = /AWS Batch job|arn:aws|Traceback|\{'jobArn'|Exception:|exitCode|statusReason|psycopg|sqlalchemy|botocore|oracledb|pymongo/i
+// Créditos: o banco escreve em português; aqui vira o idioma do painel, com os números.
+const CREDITOS = /créditos insuficientes: a execução custa (\d+(?:[.,]\d+)?) e o saldo é (-?\d+(?:[.,]\d+)?)/i
+const creditos = (m) => $t('Créditos insuficientes: a execução custa {custo} e o saldo é {saldo}.', { custo: m[1], saldo: m[2] })
+// Cada regra: [padrão, frase] ou [padrão, (match) => frase]. As primeiras ganham.
 const REGRAS = [
-  [/créditos insuficientes/i, null],   // já é mensagem para o cliente
+  [CREDITOS, creditos],
+  [/créditos insuficientes/i, () => $t('Créditos insuficientes para esta execução.')],
+  [/Organização (suspensa|cancelada)/i, () => $t('A organização está suspensa ou cancelada. Fale com a DED AI.')],
+  [/per[ií]odo de teste terminou/i, () => $t('O período de teste terminou. Fale com a DED AI para escolher um plano.')],
+  [/escolha a coluna de cursor/i, () => $t('Escolha a coluna de cursor para usar a sincronização incremental.')],
+  [/Fonte não existe mais|Recurso .* não existe mais no dataset/i, () => $t('O recurso selecionado não existe mais na fonte. Atualize a lista de tabelas da conexão.')],
+  [/O destino recusou|Não consegui trocar o índice/i, () => $t('O destino recusou parte dos dados. Confira o espaço, o mapeamento e as permissões do destino.')],
+  [/Não consegui conectar ao .* de destino|Não consegui (acessar o DynamoDB|gravar em)/i, () => $t('Não foi possível conectar no destino. Confira endereço, porta, usuário e senha do destino.')],
+  [/Não consegui baixar o arquivo/i, () => $t('Não foi possível baixar o arquivo. Confira o endereço e se ele está acessível.')],
+  [/Formato não suportado/i, () => $t('O formato do arquivo não é suportado.')],
+  [/ORA-01017|Authentication failed|bad auth/i, () => $t('A fonte recusou o usuário ou a senha. Confira as credenciais da fonte e teste a conexão.')],
+  [/ORA-12541|ORA-12514|ORA-12170|DPY-6005|ServerSelectionTimeout/i, () => $t('Não foi possível conectar na fonte. Confira endereço e porta e se o servidor aceita conexões da DED AI.')],
+  [/ORA-00942/i, () => $t('Uma tabela selecionada não existe mais na fonte. Atualize a lista de tabelas da conexão.')],
   [/invalid choice|no such command|ModuleNotFoundError|ImportError|CannotPullContainer|image.*not found/i,
     $t('Falha interna da DED AI ao iniciar esta etapa (não é problema na sua fonte). Fale com a DED AI se continuar.')],
   [/Spot Task was interrupted|Host EC2.*terminated/i,
-    'A máquina que rodava a etapa foi desligada pela AWS. Rode de novo; a próxima tentativa costuma passar.'],
+    $t('A máquina que rodava a etapa foi desligada pela AWS. Rode de novo; a próxima tentativa costuma passar.')],
   [/attemptDurationSeconds|timed? ?out after|Job attempt duration exceeded|tempo limite/i,
     $t('A etapa passou do tempo limite. Se a fonte é grande, limite as tabelas ou use sincronização incremental.')],
   [/password authentication failed|Access denied for user|Login failed|invalid credentials|\b401\b|Unauthorized/i,
@@ -72,8 +88,11 @@ export function erroAmigavel(texto) {
   })
   const msgs = linhas.map(({ etapa, txt }) => {
     let m = null
-    for (const [re, frase] of REGRAS) if (re.test(txt)) { m = frase ?? txt; break }
-    if (!m) m = TECNICO.test(txt) ? 'Falha inesperada ao executar a etapa. Rode de novo; se repetir, fale com a DED AI.' : txt.slice(0, 300)
+    for (const [re, frase] of REGRAS) {
+      const r = txt.match(re)
+      if (r) { m = typeof frase === 'function' ? frase(r) : frase; break }
+    }
+    if (!m) m = TECNICO.test(txt) ? $t('Falha inesperada ao executar a etapa. Rode de novo; se repetir, fale com a DED AI.') : txt.slice(0, 300)
     return etapa ? `${etapa}: ${m}` : m
   })
   const mensagem = [...new Set(msgs)].join('\n')
@@ -86,6 +105,8 @@ export const MSG_ERRO_CLIENTE = $t('Ocorreu um erro na execução. Se persistir,
 export function mensagemCliente(texto) {
   const t = (texto || '').trim()
   if (!t) return ''
-  if (/créditos insuficientes/i.test(t)) return t.replace(/^[a-z]+:\s*/i, '')
+  const c = t.match(CREDITOS)
+  if (c) return creditos(c)
+  if (/créditos insuficientes/i.test(t)) return $t('Créditos insuficientes para esta execução.')
   return MSG_ERRO_CLIENTE
 }
